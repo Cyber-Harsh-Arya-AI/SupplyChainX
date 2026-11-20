@@ -1,0 +1,226 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-supplychainx}
+      POSTGRES_USER: ${POSTGRES_USER:-supplychainx}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Copy .env.example to .env and set POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+    mem_limit: 512m
+    cpus: 1.0
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "96mb", "--maxmemory-policy", "allkeys-lru"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    mem_limit: 160m
+    cpus: 0.5
+    restart: unless-stopped
+
+  api:
+    build: ./backend
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in .env}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in .env}
+      JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
+      ACCESS_TOKEN_MINUTES: ${ACCESS_TOKEN_MINUTES:-30}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      INGESTION_STORAGE_DIR: /var/lib/supplychainx
+      MAX_UPLOAD_BYTES: ${MAX_UPLOAD_BYTES:-52428800}
+      MAX_ARCHIVE_FILES: ${MAX_ARCHIVE_FILES:-5000}
+      MAX_ARCHIVE_FILE_BYTES: ${MAX_ARCHIVE_FILE_BYTES:-67108864}
+      MAX_ARCHIVE_EXPANDED_BYTES: ${MAX_ARCHIVE_EXPANDED_BYTES:-536870912}
+      MAX_ARCHIVE_COMPRESSION_RATIO: ${MAX_ARCHIVE_COMPRESSION_RATIO:-100}
+      MAX_USER_STORAGE_BYTES: ${MAX_USER_STORAGE_BYTES:-1073741824}
+      MAX_ACTIVE_JOBS_PER_USER: ${MAX_ACTIVE_JOBS_PER_USER:-3}
+    volumes:
+      - ingestion_data:/var/lib/supplychainx
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 20s
+    mem_limit: 768m
+    cpus: 1.5
+    restart: unless-stopped
+
+  worker:
+    build: ./backend
+    command: ["python", "-m", "app.workers.runner"]
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in .env}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      INGESTION_STORAGE_DIR: /var/lib/supplychainx
+      MAX_UPLOAD_BYTES: ${MAX_UPLOAD_BYTES:-52428800}
+      MAX_ARCHIVE_FILES: ${MAX_ARCHIVE_FILES:-5000}
+      MAX_ARCHIVE_FILE_BYTES: ${MAX_ARCHIVE_FILE_BYTES:-67108864}
+      MAX_ARCHIVE_EXPANDED_BYTES: ${MAX_ARCHIVE_EXPANDED_BYTES:-536870912}
+      MAX_ARCHIVE_COMPRESSION_RATIO: ${MAX_ARCHIVE_COMPRESSION_RATIO:-100}
+      MAX_USER_STORAGE_BYTES: ${MAX_USER_STORAGE_BYTES:-1073741824}
+      MAX_ACTIVE_JOBS_PER_USER: ${MAX_ACTIVE_JOBS_PER_USER:-3}
+    volumes:
+      - ingestion_data:/var/lib/supplychainx
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      disable: true
+    mem_limit: 384m
+    cpus: 1.0
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "5173:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    mem_limit: 256m
+    cpus: 0.5
+    restart: unless-stopped
+
+  test-db:
+    image: postgres:16-alpine
+    profiles: ["test"]
+    environment:
+      POSTGRES_DB: supplychainx_test
+      POSTGRES_USER: ${POSTGRES_USER:-supplychainx}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d supplychainx_test"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+    mem_limit: 512m
+    cpus: 1.0
+
+  test-redis:
+    image: redis:7.4-alpine
+    profiles: ["test"]
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "48mb"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+    mem_limit: 80m
+    cpus: 0.5
+
+  test-api:
+    build: ./backend
+    profiles: ["test"]
+    command: ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"]
+    environment:
+      DATABASE_URL: ${TEST_DATABASE_URL:-postgresql+psycopg://${POSTGRES_USER:-supplychainx}:${POSTGRES_PASSWORD}@test-db:5432/supplychainx_test}
+      REDIS_URL: redis://test-redis:6379/0
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in .env}
+      JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
+      ACCESS_TOKEN_MINUTES: ${ACCESS_TOKEN_MINUTES:-30}
+      COOKIE_SECURE: "false"
+      ENVIRONMENT: test
+      CORS_ORIGINS: http://localhost:5173
+      INGESTION_STORAGE_DIR: /tmp/supplychainx-http-test
+    volumes:
+      - test_ingestion_data:/tmp/supplychainx-http-test
+    ports:
+      - "127.0.0.1:18000:8000"
+    depends_on:
+      test-db:
+        condition: service_healthy
+      test-redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+      start_period: 15s
+    mem_limit: 512m
+    cpus: 1.0
+
+  test-worker:
+    build: ./backend
+    profiles: ["test"]
+    command: ["python", "-m", "app.workers.runner"]
+    environment:
+      DATABASE_URL: ${TEST_DATABASE_URL:-postgresql+psycopg://${POSTGRES_USER:-supplychainx}:${POSTGRES_PASSWORD}@test-db:5432/supplychainx_test}
+      REDIS_URL: redis://test-redis:6379/0
+      ENVIRONMENT: test
+      INGESTION_STORAGE_DIR: /tmp/supplychainx-http-test
+    volumes:
+      - test_ingestion_data:/tmp/supplychainx-http-test
+    depends_on:
+      test-db:
+        condition: service_healthy
+      test-redis:
+        condition: service_healthy
+    healthcheck:
+      disable: true
+    mem_limit: 384m
+    cpus: 1.0
+
+  test-runner:
+    build: ./backend
+    profiles: ["test"]
+    command: ["sh", "-c", "alembic upgrade head && pytest -q"]
+    environment:
+      DATABASE_URL: ${TEST_DATABASE_URL:-postgresql+psycopg://${POSTGRES_USER:-supplychainx}:${POSTGRES_PASSWORD}@test-db:5432/supplychainx_test}
+      TEST_DATABASE_URL: ${TEST_DATABASE_URL:-postgresql+psycopg://${POSTGRES_USER:-supplychainx}:${POSTGRES_PASSWORD}@test-db:5432/supplychainx_test}
+      REDIS_URL: redis://test-redis:6379/0
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in .env}
+      JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
+      ACCESS_TOKEN_MINUTES: ${ACCESS_TOKEN_MINUTES:-30}
+      COOKIE_SECURE: "false"
+    volumes:
+      - ./backend/tests:/app/tests:ro
+    depends_on:
+      test-db:
+        condition: service_healthy
+      test-redis:
+        condition: service_healthy
+    mem_limit: 768m
+    cpus: 1.5
+
+volumes:
+  postgres_data:
+  redis_data:
+  ingestion_data:
+  test_ingestion_data:
