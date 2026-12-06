@@ -19,7 +19,8 @@ services:
 
   redis:
     image: redis:7.4-alpine
-    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "96mb", "--maxmemory-policy", "allkeys-lru"]
+    # Preserve queue and job keys; under pressure Redis rejects writes instead of evicting work.
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "96mb", "--maxmemory-policy", "noeviction"]
     volumes:
       - redis_data:/data
     healthcheck:
@@ -31,10 +32,30 @@ services:
     cpus: 0.5
     restart: unless-stopped
 
+  migrate:
+    build: ./backend
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      DATABASE_URL: ${MIGRATION_DATABASE_URL:?Set MIGRATION_DATABASE_URL for the one-shot migration service}
+      SUPPLYCHAINX_RUNTIME_DB_ROLE: ${SUPPLYCHAINX_RUNTIME_DB_ROLE:-supplychainx_runtime}
+      SUPPLYCHAINX_RUNTIME_DB_PASSWORD: ${SUPPLYCHAINX_RUNTIME_DB_PASSWORD:?Set a separate runtime role password}
+      SUPPLYCHAINX_LEGACY_SEQUENCE_BASELINES: ${SUPPLYCHAINX_LEGACY_SEQUENCE_BASELINES:-}
+      SUPPLYCHAINX_LEGACY_SEQUENCE_HISTORY_CONFIRMATIONS: ${SUPPLYCHAINX_LEGACY_SEQUENCE_HISTORY_CONFIRMATIONS:-}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in .env}
+      JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+    mem_limit: 512m
+    cpus: 1.0
+
   api:
     build: ./backend
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
     environment:
-      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in .env}
+      DATABASE_URL: ${RUNTIME_DATABASE_URL:?Set RUNTIME_DATABASE_URL to the least-privilege application role}
       REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in .env}
       JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
@@ -50,14 +71,32 @@ services:
       MAX_ARCHIVE_EXPANDED_BYTES: ${MAX_ARCHIVE_EXPANDED_BYTES:-536870912}
       MAX_ARCHIVE_COMPRESSION_RATIO: ${MAX_ARCHIVE_COMPRESSION_RATIO:-100}
       MAX_USER_STORAGE_BYTES: ${MAX_USER_STORAGE_BYTES:-1073741824}
+      MAX_USER_EXPANDED_BYTES: ${MAX_USER_EXPANDED_BYTES:-2147483648}
       MAX_ACTIVE_JOBS_PER_USER: ${MAX_ACTIVE_JOBS_PER_USER:-3}
+      MAX_INGESTION_ATTEMPTS: ${MAX_INGESTION_ATTEMPTS:-3}
+      STALE_JOB_TIMEOUT_SECONDS: ${STALE_JOB_TIMEOUT_SECONDS:-300}
+      RECONCILIATION_INTERVAL_SECONDS: ${RECONCILIATION_INTERVAL_SECONDS:-10}
+      FAILED_UPLOAD_RETENTION_DAYS: ${FAILED_UPLOAD_RETENTION_DAYS:-7}
+      COMPLETED_ARCHIVE_RETENTION_DAYS: ${COMPLETED_ARCHIVE_RETENTION_DAYS:-30}
+      COMPLETED_WORKSPACE_RETENTION_DAYS: ${COMPLETED_WORKSPACE_RETENTION_DAYS:-30}
+      ORPHAN_FILE_RETENTION_HOURS: ${ORPHAN_FILE_RETENTION_HOURS:-24}
+      SYFT_PATH: ${SYFT_PATH:-/usr/local/bin/syft}
+      OSV_SCANNER_PATH: ${OSV_SCANNER_PATH:-/usr/local/bin/osv-scanner}
+      GITLEAKS_PATH: ${GITLEAKS_PATH:-/usr/local/bin/gitleaks}
+      SEMGREP_PATH: ${SEMGREP_PATH:-/usr/local/bin/semgrep}
+      TRIVY_PATH: ${TRIVY_PATH:-/usr/local/bin/trivy}
+      SEMGREP_RULES_PATH: ${SEMGREP_RULES_PATH:-/opt/supplychainx/semgrep-rules.yml}
+      SCANNER_TIMEOUT_SECONDS: ${SCANNER_TIMEOUT_SECONDS:-120}
+      MAX_SCANNER_OUTPUT_BYTES: ${MAX_SCANNER_OUTPUT_BYTES:-16777216}
+      MAX_SCAN_ATTEMPTS: ${MAX_SCAN_ATTEMPTS:-3}
+      STALE_SCAN_TIMEOUT_SECONDS: ${STALE_SCAN_TIMEOUT_SECONDS:-420}
     volumes:
       - ingestion_data:/var/lib/supplychainx
     ports:
       - "8000:8000"
     depends_on:
-      db:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
       redis:
         condition: service_healthy
     healthcheck:
@@ -74,7 +113,7 @@ services:
     build: ./backend
     command: ["python", "-m", "app.workers.runner"]
     environment:
-      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in .env}
+      DATABASE_URL: ${RUNTIME_DATABASE_URL:?Set RUNTIME_DATABASE_URL to the least-privilege application role}
       REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
       ENVIRONMENT: ${ENVIRONMENT:-development}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
@@ -85,7 +124,20 @@ services:
       MAX_ARCHIVE_EXPANDED_BYTES: ${MAX_ARCHIVE_EXPANDED_BYTES:-536870912}
       MAX_ARCHIVE_COMPRESSION_RATIO: ${MAX_ARCHIVE_COMPRESSION_RATIO:-100}
       MAX_USER_STORAGE_BYTES: ${MAX_USER_STORAGE_BYTES:-1073741824}
+      MAX_USER_EXPANDED_BYTES: ${MAX_USER_EXPANDED_BYTES:-2147483648}
       MAX_ACTIVE_JOBS_PER_USER: ${MAX_ACTIVE_JOBS_PER_USER:-3}
+      MAX_INGESTION_ATTEMPTS: ${MAX_INGESTION_ATTEMPTS:-3}
+      STALE_JOB_TIMEOUT_SECONDS: ${STALE_JOB_TIMEOUT_SECONDS:-300}
+      SYFT_PATH: ${SYFT_PATH:-/usr/local/bin/syft}
+      OSV_SCANNER_PATH: ${OSV_SCANNER_PATH:-/usr/local/bin/osv-scanner}
+      GITLEAKS_PATH: ${GITLEAKS_PATH:-/usr/local/bin/gitleaks}
+      SEMGREP_PATH: ${SEMGREP_PATH:-/usr/local/bin/semgrep}
+      TRIVY_PATH: ${TRIVY_PATH:-/usr/local/bin/trivy}
+      SEMGREP_RULES_PATH: ${SEMGREP_RULES_PATH:-/opt/supplychainx/semgrep-rules.yml}
+      SCANNER_TIMEOUT_SECONDS: ${SCANNER_TIMEOUT_SECONDS:-120}
+      MAX_SCANNER_OUTPUT_BYTES: ${MAX_SCANNER_OUTPUT_BYTES:-16777216}
+      MAX_SCAN_ATTEMPTS: ${MAX_SCAN_ATTEMPTS:-3}
+      STALE_SCAN_TIMEOUT_SECONDS: ${STALE_SCAN_TIMEOUT_SECONDS:-420}
     volumes:
       - ingestion_data:/var/lib/supplychainx
     depends_on:
@@ -95,8 +147,39 @@ services:
         condition: service_healthy
     healthcheck:
       disable: true
-    mem_limit: 384m
+    mem_limit: 768m
     cpus: 1.0
+    restart: unless-stopped
+
+  reconciler:
+    build: ./backend
+    command: ["python", "-m", "app.workers.maintenance"]
+    environment:
+      DATABASE_URL: ${RUNTIME_DATABASE_URL:?Set RUNTIME_DATABASE_URL to the least-privilege application role}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      INGESTION_STORAGE_DIR: /var/lib/supplychainx
+      MAX_INGESTION_ATTEMPTS: ${MAX_INGESTION_ATTEMPTS:-3}
+      STALE_JOB_TIMEOUT_SECONDS: ${STALE_JOB_TIMEOUT_SECONDS:-300}
+      RECONCILIATION_INTERVAL_SECONDS: ${RECONCILIATION_INTERVAL_SECONDS:-10}
+      FAILED_UPLOAD_RETENTION_DAYS: ${FAILED_UPLOAD_RETENTION_DAYS:-7}
+      COMPLETED_ARCHIVE_RETENTION_DAYS: ${COMPLETED_ARCHIVE_RETENTION_DAYS:-30}
+      COMPLETED_WORKSPACE_RETENTION_DAYS: ${COMPLETED_WORKSPACE_RETENTION_DAYS:-30}
+      ORPHAN_FILE_RETENTION_HOURS: ${ORPHAN_FILE_RETENTION_HOURS:-24}
+      MAX_SCAN_ATTEMPTS: ${MAX_SCAN_ATTEMPTS:-3}
+      STALE_SCAN_TIMEOUT_SECONDS: ${STALE_SCAN_TIMEOUT_SECONDS:-420}
+    volumes:
+      - ingestion_data:/var/lib/supplychainx
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      disable: true
+    mem_limit: 160m
+    cpus: 0.35
     restart: unless-stopped
 
   frontend:
@@ -147,9 +230,9 @@ services:
   test-api:
     build: ./backend
     profiles: ["test"]
-    command: ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"]
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
     environment:
-      DATABASE_URL: ${TEST_DATABASE_URL:-postgresql+psycopg://${POSTGRES_USER:-supplychainx}:${POSTGRES_PASSWORD}@test-db:5432/supplychainx_test}
+      DATABASE_URL: ${TEST_RUNTIME_DATABASE_URL:?Set TEST_RUNTIME_DATABASE_URL for the runtime role}
       REDIS_URL: redis://test-redis:6379/0
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in .env}
       JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
@@ -158,13 +241,23 @@ services:
       ENVIRONMENT: test
       CORS_ORIGINS: http://localhost:5173
       INGESTION_STORAGE_DIR: /tmp/supplychainx-http-test
+      SYFT_PATH: ${SYFT_PATH:-/usr/local/bin/syft}
+      OSV_SCANNER_PATH: ${OSV_SCANNER_PATH:-/usr/local/bin/osv-scanner}
+      GITLEAKS_PATH: ${GITLEAKS_PATH:-/usr/local/bin/gitleaks}
+      SEMGREP_PATH: ${SEMGREP_PATH:-/usr/local/bin/semgrep}
+      TRIVY_PATH: ${TRIVY_PATH:-/usr/local/bin/trivy}
+      SEMGREP_RULES_PATH: ${SEMGREP_RULES_PATH:-/opt/supplychainx/semgrep-rules.yml}
+      SCANNER_TIMEOUT_SECONDS: ${SCANNER_TIMEOUT_SECONDS:-120}
+      MAX_SCANNER_OUTPUT_BYTES: ${MAX_SCANNER_OUTPUT_BYTES:-16777216}
+      MAX_SCAN_ATTEMPTS: ${MAX_SCAN_ATTEMPTS:-3}
+      STALE_SCAN_TIMEOUT_SECONDS: ${STALE_SCAN_TIMEOUT_SECONDS:-420}
     volumes:
       - test_ingestion_data:/tmp/supplychainx-http-test
     ports:
-      - "127.0.0.1:18000:8000"
+      - "127.0.0.1:${TEST_API_PORT:-18000}:8000"
     depends_on:
-      test-db:
-        condition: service_healthy
+      test-migrate:
+        condition: service_completed_successfully
       test-redis:
         condition: service_healthy
     healthcheck:
@@ -176,15 +269,45 @@ services:
     mem_limit: 512m
     cpus: 1.0
 
+  test-migrate:
+    build: ./backend
+    profiles: ["test"]
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      DATABASE_URL: ${TEST_DATABASE_URL:-postgresql+psycopg://${POSTGRES_USER:-supplychainx}:${POSTGRES_PASSWORD}@test-db:5432/supplychainx_test}
+      SUPPLYCHAINX_RUNTIME_DB_ROLE: ${SUPPLYCHAINX_RUNTIME_DB_ROLE:-supplychainx_runtime}
+      SUPPLYCHAINX_RUNTIME_DB_PASSWORD: ${SUPPLYCHAINX_RUNTIME_DB_PASSWORD:?Set a separate runtime role password}
+      SUPPLYCHAINX_LEGACY_SEQUENCE_BASELINES: ${SUPPLYCHAINX_LEGACY_SEQUENCE_BASELINES:-}
+      SUPPLYCHAINX_LEGACY_SEQUENCE_HISTORY_CONFIRMATIONS: ${SUPPLYCHAINX_LEGACY_SEQUENCE_HISTORY_CONFIRMATIONS:-}
+      REDIS_URL: redis://test-redis:6379/0
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in .env}
+      JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
+    depends_on:
+      test-db:
+        condition: service_healthy
+    restart: "no"
+    mem_limit: 512m
+    cpus: 1.0
+
   test-worker:
     build: ./backend
     profiles: ["test"]
     command: ["python", "-m", "app.workers.runner"]
     environment:
-      DATABASE_URL: ${TEST_DATABASE_URL:-postgresql+psycopg://${POSTGRES_USER:-supplychainx}:${POSTGRES_PASSWORD}@test-db:5432/supplychainx_test}
+      DATABASE_URL: ${TEST_RUNTIME_DATABASE_URL:?Set TEST_RUNTIME_DATABASE_URL for the runtime role}
       REDIS_URL: redis://test-redis:6379/0
       ENVIRONMENT: test
       INGESTION_STORAGE_DIR: /tmp/supplychainx-http-test
+      SYFT_PATH: ${SYFT_PATH:-/usr/local/bin/syft}
+      OSV_SCANNER_PATH: ${OSV_SCANNER_PATH:-/usr/local/bin/osv-scanner}
+      GITLEAKS_PATH: ${GITLEAKS_PATH:-/usr/local/bin/gitleaks}
+      SEMGREP_PATH: ${SEMGREP_PATH:-/usr/local/bin/semgrep}
+      TRIVY_PATH: ${TRIVY_PATH:-/usr/local/bin/trivy}
+      SEMGREP_RULES_PATH: ${SEMGREP_RULES_PATH:-/opt/supplychainx/semgrep-rules.yml}
+      SCANNER_TIMEOUT_SECONDS: ${SCANNER_TIMEOUT_SECONDS:-120}
+      MAX_SCANNER_OUTPUT_BYTES: ${MAX_SCANNER_OUTPUT_BYTES:-16777216}
+      MAX_SCAN_ATTEMPTS: ${MAX_SCAN_ATTEMPTS:-3}
+      STALE_SCAN_TIMEOUT_SECONDS: ${STALE_SCAN_TIMEOUT_SECONDS:-420}
     volumes:
       - test_ingestion_data:/tmp/supplychainx-http-test
     depends_on:
@@ -197,13 +320,44 @@ services:
     mem_limit: 384m
     cpus: 1.0
 
+  test-reconciler:
+    build: ./backend
+    profiles: ["test"]
+    command: ["python", "-m", "app.workers.maintenance"]
+    environment:
+      DATABASE_URL: ${TEST_RUNTIME_DATABASE_URL:?Set TEST_RUNTIME_DATABASE_URL for the runtime role}
+      REDIS_URL: redis://test-redis:6379/0
+      ENVIRONMENT: test
+      INGESTION_STORAGE_DIR: /tmp/supplychainx-http-test
+      MAX_INGESTION_ATTEMPTS: ${MAX_INGESTION_ATTEMPTS:-3}
+      STALE_JOB_TIMEOUT_SECONDS: ${STALE_JOB_TIMEOUT_SECONDS:-300}
+      MAX_SCAN_ATTEMPTS: ${MAX_SCAN_ATTEMPTS:-3}
+      STALE_SCAN_TIMEOUT_SECONDS: ${STALE_SCAN_TIMEOUT_SECONDS:-420}
+      RECONCILIATION_INTERVAL_SECONDS: ${RECONCILIATION_INTERVAL_SECONDS:-3}
+      FAILED_UPLOAD_RETENTION_DAYS: ${FAILED_UPLOAD_RETENTION_DAYS:-7}
+      COMPLETED_ARCHIVE_RETENTION_DAYS: ${COMPLETED_ARCHIVE_RETENTION_DAYS:-30}
+      COMPLETED_WORKSPACE_RETENTION_DAYS: ${COMPLETED_WORKSPACE_RETENTION_DAYS:-30}
+      ORPHAN_FILE_RETENTION_HOURS: ${ORPHAN_FILE_RETENTION_HOURS:-24}
+    volumes:
+      - test_ingestion_data:/tmp/supplychainx-http-test
+    depends_on:
+      test-db:
+        condition: service_healthy
+      test-redis:
+        condition: service_healthy
+    healthcheck:
+      disable: true
+    mem_limit: 160m
+    cpus: 0.35
+
   test-runner:
     build: ./backend
     profiles: ["test"]
-    command: ["sh", "-c", "alembic upgrade head && pytest -q"]
+    command: ["pytest", "-q", "--ignore-glob=tests/test_migration_*.py"]
     environment:
       DATABASE_URL: ${TEST_DATABASE_URL:-postgresql+psycopg://${POSTGRES_USER:-supplychainx}:${POSTGRES_PASSWORD}@test-db:5432/supplychainx_test}
       TEST_DATABASE_URL: ${TEST_DATABASE_URL:-postgresql+psycopg://${POSTGRES_USER:-supplychainx}:${POSTGRES_PASSWORD}@test-db:5432/supplychainx_test}
+      TEST_RUNTIME_DATABASE_URL: ${TEST_RUNTIME_DATABASE_URL:?Set TEST_RUNTIME_DATABASE_URL for the runtime role}
       REDIS_URL: redis://test-redis:6379/0
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in .env}
       JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
@@ -212,6 +366,45 @@ services:
     volumes:
       - ./backend/tests:/app/tests:ro
     depends_on:
+      test-migrate:
+        condition: service_completed_successfully
+      test-db:
+        condition: service_healthy
+      test-redis:
+        condition: service_healthy
+    mem_limit: 768m
+    cpus: 1.5
+
+  test-migration-runner:
+    build: ./backend
+    profiles: ["test"]
+    command:
+      - pytest
+      - -q
+      - tests/test_migration_0012_trivy_guard.py
+      - tests/test_migration_0013_finding_identity.py
+      - tests/test_migration_0014_finding_scopes.py
+      - tests/test_migration_0015_scope_immutability.py
+      - tests/test_migration_0016_sequence_allocation.py
+      - tests/test_migration_0017_scan_scope_lineage.py
+      - tests/test_migration_0018_provenance_ledger_hardening.py
+      - tests/test_migration_0020_archive_sha256_immutability.py
+    environment:
+      DATABASE_URL: ${TEST_DATABASE_URL:-postgresql+psycopg://${POSTGRES_USER:-supplychainx}:${POSTGRES_PASSWORD}@test-db:5432/supplychainx_test}
+      TEST_DATABASE_URL: ${TEST_DATABASE_URL:-postgresql+psycopg://${POSTGRES_USER:-supplychainx}:${POSTGRES_PASSWORD}@test-db:5432/supplychainx_test}
+      TEST_RUNTIME_DATABASE_URL: ${TEST_RUNTIME_DATABASE_URL:?Set TEST_RUNTIME_DATABASE_URL for the runtime role}
+      SUPPLYCHAINX_RUNTIME_DB_ROLE: ${SUPPLYCHAINX_RUNTIME_DB_ROLE:-supplychainx_runtime}
+      SUPPLYCHAINX_RUNTIME_DB_PASSWORD: ${SUPPLYCHAINX_RUNTIME_DB_PASSWORD:?Set a separate runtime role password}
+      REDIS_URL: redis://test-redis:6379/0
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in .env}
+      JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
+      ACCESS_TOKEN_MINUTES: ${ACCESS_TOKEN_MINUTES:-30}
+      COOKIE_SECURE: "false"
+    volumes:
+      - ./backend/tests:/app/tests:ro
+    depends_on:
+      test-migrate:
+        condition: service_completed_successfully
       test-db:
         condition: service_healthy
       test-redis:

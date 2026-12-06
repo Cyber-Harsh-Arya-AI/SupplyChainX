@@ -4,7 +4,7 @@ from collections.abc import Generator
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import delete
+from sqlalchemy import text
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -42,10 +42,24 @@ TestingSessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commi
 
 def _clear_users() -> None:
     with TestingSessionLocal() as db:
-        db.execute(delete(ScanJob))
-        db.execute(delete(RepositoryUpload))
-        db.execute(delete(Project))
-        db.execute(delete(User))
+        # The migrated schema intentionally rejects TRUNCATE CASCADE through
+        # protected scope-history tables. This fixture connects as the isolated
+        # test database owner (never the application runtime role), so it may
+        # temporarily disable only those statement triggers while resetting
+        # test data. Direct SQL/runtime privilege behavior is covered in the
+        # migration integration tests.
+        protected_triggers = (
+            ("scope_sequence_allocations", "trg_protect_scope_sequence_allocation_truncate"),
+            ("scope_sequence_cutovers", "trg_protect_scope_cutover_truncate"),
+            ("scope_sequence_cutover_state", "trg_scope_sequence_cutover_state_truncate"),
+        )
+        try:
+            for table, trigger in protected_triggers:
+                db.execute(text(f'ALTER TABLE "{table}" DISABLE TRIGGER "{trigger}"'))
+            db.execute(text("TRUNCATE TABLE users RESTART IDENTITY CASCADE"))
+        finally:
+            for table, trigger in protected_triggers:
+                db.execute(text(f'ALTER TABLE "{table}" ENABLE TRIGGER "{trigger}"'))
         db.commit()
 
 

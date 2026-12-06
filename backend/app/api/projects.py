@@ -8,6 +8,9 @@ from app.core.database import get_db
 from app.models.project import Project
 from app.models.user import User
 from app.schemas.projects import ProjectCreate, ProjectRead, ProjectUpdate
+from app.models.finding_scope import FindingScope
+from app.schemas.finding_scope import FindingScopeEnroll, FindingScopeRead, FindingScopeRollover
+from app.services.finding_scopes import ScopeOperationError, enroll_scope, rollover_scope
 
 router = APIRouter(
     prefix="/projects",
@@ -44,6 +47,46 @@ def create_project(
     db.commit()
     db.refresh(project)
     return project
+
+
+@router.post("/{project_id}/finding-scope", response_model=FindingScopeRead)
+def enroll_project_scope(
+    project_id: int,
+    payload: FindingScopeEnroll,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> FindingScope:
+    _owned_project(db, project_id, current_user.id)
+    try:
+        scope, _created = enroll_scope(db, project_id, payload.target_identity)
+        db.commit()
+        db.refresh(scope)
+        return scope
+    except ScopeOperationError as exc:
+        db.rollback()
+        code = status.HTTP_404_NOT_FOUND if exc.category == "project_not_found" else status.HTTP_409_CONFLICT
+        raise HTTPException(status_code=code, detail=str(exc)) from None
+
+
+@router.post("/{project_id}/finding-scope/rollover", response_model=FindingScopeRead)
+def rollover_project_scope(
+    project_id: int,
+    payload: FindingScopeRollover,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> FindingScope:
+    _owned_project(db, project_id, current_user.id)
+    try:
+        scope = rollover_scope(
+            db, project_id, payload.target_identity, payload.retirement_reason
+        )
+        db.commit()
+        db.refresh(scope)
+        return scope
+    except ScopeOperationError as exc:
+        db.rollback()
+        code = status.HTTP_404_NOT_FOUND if exc.category == "project_not_found" else status.HTTP_409_CONFLICT
+        raise HTTPException(status_code=code, detail=str(exc)) from None
 
 
 @router.get("", response_model=list[ProjectRead])

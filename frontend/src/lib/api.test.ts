@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { login, logout, register, uploadRepository } from './api'
+import { getScan, listScanFindings, listSecurityFindings, login, logout, register, triggerScan, uploadRepository } from './api'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -55,5 +55,32 @@ describe('authentication API client', () => {
     expect(init.credentials).toBe('include')
     expect(init.body).toBeInstanceOf(FormData)
     expect(init.headers).not.toHaveProperty('Content-Type')
+  })
+
+  it('triggers scans and requests paginated findings with session credentials', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ id: 'scan-id', status: 'queued' }), { status: 202 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ items: [], total: 0, limit: 20, offset: 20 }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ id: 'scan-id', status: 'completed' }), { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(triggerScan('upload-id')).resolves.toMatchObject({ status: 'queued' })
+    await expect(listScanFindings('scan-id', 20, 20)).resolves.toMatchObject({ total: 0, offset: 20 })
+    await expect(getScan('scan-id')).resolves.toMatchObject({ status: 'completed' })
+    expect(fetchMock.mock.calls[0]).toEqual([
+      '/api/v1/uploads/upload-id/scans',
+      expect.objectContaining({ method: 'POST', credentials: 'include' }),
+    ])
+    expect(fetchMock.mock.calls[1][0]).toBe('/api/v1/scans/scan-id/findings?limit=20&offset=20')
+  })
+
+  it('filters paginated security findings without returning raw scanner output', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ items: [], total: 0, limit: 10, offset: 0 }), { status: 200 }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+    await expect(listSecurityFindings('scan-id', { source: 'trivy', category: 'misconfiguration', severity: 'high', limit: 10, offset: 20 })).resolves.toMatchObject({ total: 0 })
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/scans/scan-id/security-findings?source=trivy&category=misconfiguration&severity=high&limit=10&offset=20')
+    expect(fetchMock.mock.calls[0][1]).toMatchObject({ credentials: 'include' })
   })
 })

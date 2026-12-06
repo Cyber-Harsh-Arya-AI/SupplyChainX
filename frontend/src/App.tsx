@@ -1,291 +1,299 @@
-import { FormEvent, useEffect, useState } from 'react'
-import { ApiError, archiveProject, createProject, getCurrentUser, listProjectJobs, listProjects, login, logout, Project, register, ScanJob, uploadRepository, User } from './lib/api'
+import { Component, ReactNode, useEffect, useMemo, useState } from 'react'
+import { ApiError, getCurrentUser, logout, User } from './lib/api'
+import type { NavRoute } from './lib/types'
+import { useWorkspace } from './lib/useWorkspace'
+import { AuthPage } from './components/auth/AuthPage'
+import { Sidebar } from './components/layout/Sidebar'
+import { Topbar } from './components/layout/Topbar'
+import { OverviewPage } from './components/pages/OverviewPage'
+import { ProjectsPage } from './components/pages/ProjectsPage'
+import { IngestionPage } from './components/pages/IngestionPage'
+import { SbomExplorerPage } from './components/pages/SbomExplorerPage'
+import { FindingsPage } from './components/pages/FindingsPage'
+import { RiskIntelligencePage } from './components/pages/RiskIntelligencePage'
+import { DependencyGraphPage } from './components/pages/DependencyGraphPage'
+import { ScanJobsPage } from './components/pages/ScanJobsPage'
+import { ReportsPage } from './components/pages/ReportsPage'
+import { IntegrationsPage } from './components/pages/IntegrationsPage'
+import { SettingsPage } from './components/pages/SettingsPage'
+import { BrandMark, SkeletonBlock, ToastHost } from './components/ui/Primitives'
 
-type AuthMode = 'login' | 'register'
+class WorkspaceErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
+  state: { error: Error | null } = { error: null }
+  static getDerivedStateFromError(error: Error) {
+    return { error }
+  }
+  render() {
+    if (this.state.error) {
+      return (
+        <div className="rounded-xl border border-rose-500/35 bg-rose-500/10 p-6 text-sm text-rose-200" role="alert">
+          <p className="font-semibold">Something went wrong rendering this workspace view.</p>
+          <p className="mt-1 font-mono text-xs opacity-80">{this.state.error.message}</p>
+          <button
+            type="button"
+            onClick={() => this.setState({ error: null })}
+            className="mt-4 rounded-lg border border-rose-400/35 px-3 py-1.5 text-xs font-semibold"
+          >
+            Recover View
+          </button>
+        </div>
+      )
+    }
+    return this.props.children
+  }
+}
 
-function AuthPage({ onAuthenticated }: { onAuthenticated: (user: User) => void }) {
-  const [mode, setMode] = useState<AuthMode>('login')
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
-  const [busy, setBusy] = useState(false)
+const VALID_ROUTES = new Set<NavRoute>([
+  'overview',
+  'projects',
+  'ingestion',
+  'sbom',
+  'findings',
+  'risk',
+  'graph',
+  'jobs',
+  'reports',
+  'integrations',
+  'settings',
+])
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setError('')
-    setNotice('')
-    setBusy(true)
-    try {
-      if (mode === 'register') {
-        await register(email, password)
-        setMode('login')
-        setPassword('')
-        setNotice('Account created. Sign in to continue.')
-      } else {
-        onAuthenticated(await login(email, password))
-      }
-    } catch (issue) {
-      setError(issue instanceof Error ? issue.message : 'The request could not be completed.')
-    } finally {
-      setBusy(false)
+function initialRouteFromHash(): NavRoute {
+  const hash = window.location.hash.replace(/^#/, '') as NavRoute
+  return VALID_ROUTES.has(hash) ? hash : 'overview'
+}
+
+function CommandCenter({ user, onLogout }: { user: User; onLogout: () => void }) {
+  const [activeRoute, setActiveRoute] = useState<NavRoute>(initialRouteFromHash)
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+
+  const workspace = useWorkspace(true)
+
+  useEffect(() => {
+    const onHash = () => setActiveRoute(initialRouteFromHash())
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
+
+  function navigate(route: NavRoute) {
+    setActiveRoute(route)
+    if (window.location.hash !== `#${route}`) {
+      window.history.replaceState(null, '', `#${route}`)
     }
   }
 
-  function switchMode(nextMode: AuthMode) {
-    setMode(nextMode)
-    setError('')
-    setNotice('')
-    setPassword('')
-  }
+  const sidebarCounts = useMemo(() => {
+    const criticalVulns = workspace.summaries.reduce(
+      (sum, s) => sum + s.severityCounts.critical,
+      0,
+    )
+    const totalVulns = workspace.summaries.reduce((sum, s) => sum + s.findings.length, 0)
+    const activeJobs = workspace.summaries.reduce(
+      (sum, s) =>
+        sum +
+        s.jobs.filter((j) => j.status === 'queued' || j.status === 'running').length +
+        s.scans.filter((sc) => sc.status === 'queued' || sc.status === 'running').length,
+      0,
+    )
+    return {
+      projects: workspace.summaries.length,
+      criticalVulns,
+      totalVulns,
+      activeJobs,
+    }
+  }, [workspace.summaries])
 
-  return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-50 px-5 py-10">
-      <section className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-7 shadow-xl shadow-slate-200/50 sm:p-9">
-        <div className="flex items-center gap-3">
-          <div className="grid size-10 place-items-center rounded-xl bg-slate-900 text-xs font-bold text-lime-300">SX</div>
-          <div>
-            <p className="text-sm font-semibold tracking-tight">SupplyChainX</p>
-            <p className="text-[11px] text-slate-500">Software supply chain security</p>
-          </div>
-        </div>
-        <p className="mt-9 text-xs font-medium uppercase tracking-[0.18em] text-slate-400">Secure workspace</p>
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight text-slate-900">
-          {mode === 'login' ? 'Welcome back' : 'Create your account'}
-        </h1>
-        <p className="mt-2 text-sm leading-6 text-slate-500">
-          {mode === 'login' ? 'Sign in to open your SupplyChainX workspace.' : 'Create an account to access your workspace.'}
-        </p>
-
-        <form className="mt-7 space-y-4" onSubmit={submit}>
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-700" htmlFor="email">Email address</label>
-            <input
-              autoComplete="email"
-              className="h-11 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-lime-700 focus:ring-2 focus:ring-lime-100"
-              id="email"
-              maxLength={320}
-              onChange={(event) => setEmail(event.target.value)}
-              placeholder="you@company.com"
-              required
-              type="email"
-              value={email}
-            />
-          </div>
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-700" htmlFor="password">Password</label>
-            <input
-              autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-              className="h-11 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-lime-700 focus:ring-2 focus:ring-lime-100"
-              id="password"
-              maxLength={128}
-              minLength={mode === 'register' ? 12 : 1}
-              onChange={(event) => setPassword(event.target.value)}
-              placeholder={mode === 'register' ? 'At least 12 characters' : 'Your password'}
-              required
-              type="password"
-              value={password}
-            />
-            {mode === 'register' && <p className="mt-1.5 text-[11px] text-slate-400">Use 12–128 characters. A passphrase is fine.</p>}
-          </div>
-          {notice && <p className="rounded-lg bg-lime-50 px-3 py-2 text-sm text-lime-900" role="status">{notice}</p>}
-          {error && <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800" role="alert">{error}</p>}
-          <button className="flex h-11 w-full items-center justify-center rounded-lg bg-slate-900 px-4 text-sm font-medium text-white transition hover:bg-slate-700 disabled:cursor-wait disabled:opacity-60" disabled={busy}>
-            {busy ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Create account'}
-          </button>
-        </form>
-
-        <p className="mt-6 text-center text-xs text-slate-500">
-          {mode === 'login' ? 'New to SupplyChainX?' : 'Already have an account?'}{' '}
-          <button
-            className="font-semibold text-lime-800 hover:text-lime-950"
-            disabled={busy}
-            onClick={() => switchMode(mode === 'login' ? 'register' : 'login')}
-            type="button"
-          >
-            {mode === 'login' ? 'Create account' : 'Sign in'}
-          </button>
-        </p>
-        <p className="mt-7 border-t border-slate-100 pt-4 text-center text-[10px] leading-5 text-slate-400">
-          Session cookies are HttpOnly and expire automatically. Passwords are never stored in this browser.
-        </p>
-      </section>
-    </main>
+  const incompleteProjects = useMemo(
+    () => workspace.summaries.filter((summary) => summary.healthLabel === 'Unavailable' || summary.healthLabel === 'Partial'),
+    [workspace.summaries],
   )
-}
 
-function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
-  const [activePage, setActivePage] = useState<'overview' | 'repositories'>('overview')
-  const [projects, setProjects] = useState<Project[]>([])
-  const [jobsByProject, setJobsByProject] = useState<Record<number, ScanJob[]>>({})
-  const [projectName, setProjectName] = useState('')
-  const [repositoryUrl, setRepositoryUrl] = useState('')
-  const [projectBusy, setProjectBusy] = useState(false)
-  const [repositoryError, setRepositoryError] = useState('')
-  const [repositoryNotice, setRepositoryNotice] = useState('')
-
-  async function refreshProjects() {
-    const result = await listProjects()
-    setProjects(result)
-    const pairs = await Promise.all(result.map(async (project) => [project.id, await listProjectJobs(project.id)] as const))
-    setJobsByProject(Object.fromEntries(pairs))
-  }
-
-  useEffect(() => {
-    if (activePage !== 'repositories') return
-    let alive = true
-    const load = () => listProjects().then(async (result) => {
-      if (!alive) return
-      setProjects(result)
-      const pairs = await Promise.all(result.map(async (project) => [project.id, await listProjectJobs(project.id)] as const))
-      if (alive) setJobsByProject(Object.fromEntries(pairs))
-      else setJobsByProject({})
-    }).catch((issue: unknown) => {
-      if (alive) setRepositoryError(issue instanceof Error ? issue.message : 'Unable to load projects.')
-    })
-    void load()
-    const timer = window.setInterval(() => { void load() }, 2500)
-    return () => { alive = false; window.clearInterval(timer) }
-  }, [activePage])
-
-  async function submitProject(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setProjectBusy(true)
-    setRepositoryError('')
-    setRepositoryNotice('')
+  function clearLocalTriage() {
     try {
-      await createProject(projectName, repositoryUrl)
-      setProjectName('')
-      setRepositoryUrl('')
-      setRepositoryNotice('Project created.')
-      await refreshProjects()
-    } catch (issue) {
-      setRepositoryError(issue instanceof Error ? issue.message : 'Unable to create project.')
-    } finally { setProjectBusy(false) }
+      window.localStorage.removeItem('supplychainx.findingTriage.v1')
+    } catch {
+      // ignore
+    }
+    workspace.pushToast({ tone: 'info', title: 'Local triage cache cleared' })
+    void workspace.refresh()
   }
-
-  async function submitArchive(projectId: number, file?: File) {
-    if (!file) return
-    setProjectBusy(true)
-    setRepositoryError('')
-    setRepositoryNotice('')
-    try {
-      const accepted = await uploadRepository(projectId, file)
-      setRepositoryNotice(`Upload accepted. Job ${accepted.job.id} is queued.`)
-      await refreshProjects()
-    } catch (issue) {
-      setRepositoryError(issue instanceof Error ? issue.message : 'Unable to upload this archive.')
-    } finally { setProjectBusy(false) }
-  }
-
-  async function archiveProjectFromList(projectId: number) {
-    setProjectBusy(true)
-    setRepositoryError('')
-    try { await archiveProject(projectId); await refreshProjects() }
-    catch (issue) { setRepositoryError(issue instanceof Error ? issue.message : 'Unable to archive project.') }
-    finally { setProjectBusy(false) }
-  }
-
-  const navigation = [
-    { label: 'Overview', selected: activePage === 'overview', icon: '◫', page: 'overview' as const },
-    { label: 'Repositories', selected: activePage === 'repositories', icon: '⌘', page: 'repositories' as const },
-    { label: 'Findings', selected: false, icon: '⌁', page: undefined },
-    { label: 'Policies', selected: false, icon: '▤', page: undefined },
-  ]
-  const emptyCards = [
-    { label: 'Repositories', description: 'Connect a repository to start building your inventory.', icon: '⌘' },
-    { label: 'Software inventory', description: 'Component inventories will appear after a repository is analyzed.', icon: '◈' },
-    { label: 'Security findings', description: 'No scan data yet. Findings will appear after scans become available.', icon: '⌁' },
-  ]
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 lg:flex">
-      <aside className="flex w-full shrink-0 flex-col border-b border-slate-200 bg-white lg:min-h-screen lg:w-64 lg:border-b-0 lg:border-r">
-        <div className="flex h-16 items-center gap-3 px-6">
-          <div className="grid size-9 place-items-center rounded-xl bg-slate-900 text-xs font-bold tracking-tight text-lime-300">SX</div>
-          <div><p className="text-sm font-semibold tracking-tight">SupplyChainX</p><p className="text-[11px] text-slate-500">Security workspace</p></div>
-        </div>
-        <nav aria-label="Main navigation" className="flex gap-1 overflow-x-auto px-3 pb-3 lg:mt-8 lg:flex-col lg:px-4">
-          {navigation.map((item) => (
-            <a
-              aria-current={item.selected ? 'page' : undefined}
-              aria-disabled={!item.selected}
-              className={`flex shrink-0 items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition ${item.selected ? 'bg-slate-900 font-medium text-white' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'}`}
-              href={item.page ? `#${item.page}` : undefined}
-              key={item.label}
-              onClick={item.page ? (event) => { event.preventDefault(); setActivePage(item.page) } : (event) => event.preventDefault()}
-              title={item.page ? undefined : 'Available in a later milestone'}
-            >
-              <span aria-hidden="true" className="w-4 text-center text-base">{item.icon}</span>
-              {item.label}
-              {!item.selected && <span className="ml-auto hidden text-[10px] text-slate-400 lg:inline">Soon</span>}
-            </a>
-          ))}
-        </nav>
-          <div className="mt-auto hidden border-t border-slate-100 p-4 lg:block">
-          <div className="rounded-xl bg-slate-50 p-3"><p className="text-xs font-medium text-slate-700">Milestone 2</p><p className="mt-1 text-[11px] leading-5 text-slate-500">Private ZIP intake is available. Security analysis is not enabled yet.</p></div>
-        </div>
-      </aside>
-      <div className="min-w-0 flex-1">
-        <header className="flex h-16 items-center justify-between border-b border-slate-200 bg-white px-5 sm:px-8">
-          <div className="flex items-center gap-2 text-xs text-slate-500"><span>Workspace</span><span aria-hidden="true">/</span><span className="font-medium text-slate-800">{activePage === 'overview' ? 'Overview' : 'Repositories'}</span></div>
-          <div className="flex items-center gap-3">
-            <span className="hidden max-w-48 truncate text-xs text-slate-500 sm:inline">{user.email}</span>
-            <button className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50" onClick={onLogout}>Sign out</button>
+    <div className="min-h-screen bg-[#080B12] text-slate-100 lg:flex">
+      <Sidebar
+        activeRoute={activeRoute}
+        onNavigate={navigate}
+        collapsed={sidebarCollapsed}
+        onToggleCollapse={() => setSidebarCollapsed((v) => !v)}
+        mobileOpen={mobileMenuOpen}
+        onCloseMobile={() => setMobileMenuOpen(false)}
+        user={user}
+        apiHealthy={workspace.apiHealthy}
+        isDemoActive={workspace.isDemoActive}
+        demoOverride={workspace.demoOverride}
+        onDemoOverrideChange={workspace.setDemoOverride}
+        counts={sidebarCounts}
+      />
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <Topbar
+          activeRoute={activeRoute}
+          onNavigate={navigate}
+          onOpenMobileMenu={() => setMobileMenuOpen(true)}
+          user={user}
+          onLogout={onLogout}
+          summaries={workspace.summaries}
+          apiHealthy={workspace.apiHealthy}
+          isDemoActive={workspace.isDemoActive}
+          onToggleDemo={() =>
+            workspace.setDemoOverride(workspace.isDemoActive ? 'live' : 'demo')
+          }
+          onRefresh={() => void workspace.refresh()}
+          refreshing={workspace.refreshing}
+          onSelectProjectAndRoute={(projectId, route) => {
+            workspace.setSelectedProjectId(projectId)
+            navigate(route)
+          }}
+        />
+
+        <main id={activeRoute} className="scx-grid-bg flex-1 px-4 py-6 sm:px-6 lg:px-8">
+          <div className="mx-auto max-w-[1440px]">
+            {(workspace.error || incompleteProjects.length > 0) && (
+              <div
+                role="alert"
+                className="mb-5 rounded-xl border border-rose-500/35 bg-rose-500/10 px-4 py-3 text-xs text-rose-200"
+              >
+                {workspace.error || `Security data is incomplete for ${incompleteProjects.length} project(s). Some metrics and findings may be unavailable.`}
+                <button type="button" onClick={() => void workspace.refresh()} className="ml-3 font-semibold underline">
+                  Retry
+                </button>
+              </div>
+            )}
+
+            <WorkspaceErrorBoundary>
+              {workspace.loading ? (
+                <div className="space-y-5">
+                  <SkeletonBlock className="h-44 w-full" />
+                  <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
+                    {Array.from({ length: 6 }).map((_, i) => (
+                      <SkeletonBlock key={i} className="h-28" />
+                    ))}
+                  </div>
+                  <SkeletonBlock className="h-80 w-full" />
+                </div>
+              ) : workspace.projectsStatus.state === 'error' ? (
+                <div role="alert" className="rounded-xl border border-rose-500/35 bg-rose-500/10 p-6 text-sm text-rose-200">
+                  <p className="font-semibold">Workspace data is unavailable.</p>
+                  <p className="mt-1">Projects, scans, and findings could not be loaded. No clean status is inferred.</p>
+                  <button type="button" onClick={() => void workspace.refresh()} className="mt-3 font-semibold underline">Retry</button>
+                </div>
+              ) : activeRoute === 'overview' ? (
+                <OverviewPage
+                  summaries={workspace.summaries}
+                  isDemoActive={workspace.isDemoActive}
+                  apiHealthy={workspace.apiHealthy}
+                  hasActiveWork={workspace.hasActiveWork}
+                  onNavigate={navigate}
+                  onSelectProject={(id) => workspace.setSelectedProjectId(id)}
+                  onEnableLiveMode={() => workspace.setDemoOverride('live')}
+                />
+              ) : activeRoute === 'projects' ? (
+                <ProjectsPage
+                  summaries={workspace.summaries}
+                  isDemoActive={workspace.isDemoActive}
+                  selectedProjectId={workspace.selectedProjectId}
+                  onSelectProject={(id) => workspace.setSelectedProjectId(id)}
+                  onCreateProject={workspace.createProjectAction}
+                  onUpdateProject={workspace.updateProjectAction}
+                  onArchiveProject={workspace.archiveProjectAction}
+                  onUploadArchive={workspace.uploadArchiveAction}
+                  onTriggerScan={workspace.triggerScanAction}
+                  onOpenScanInFindings={(scanId) => {
+                    workspace.setSelectedScanId(scanId)
+                    navigate('findings')
+                  }}
+                  onNavigate={navigate}
+                />
+              ) : activeRoute === 'ingestion' ? (
+                <IngestionPage
+                  liveProjects={workspace.liveProjects}
+                  onUploadArchive={workspace.uploadArchiveAction}
+                  onTriggerScan={workspace.triggerScanAction}
+                  onGoToProjects={() => navigate('projects')}
+                />
+              ) : activeRoute === 'sbom' ? (
+                <SbomExplorerPage
+                  summaries={workspace.summaries}
+                  isDemoActive={workspace.isDemoActive}
+                  selectedProjectId={workspace.selectedProjectId}
+                  onRetry={() => void workspace.refresh()}
+                  onSelectProject={(id) => workspace.setSelectedProjectId(id)}
+                />
+              ) : activeRoute === 'findings' ? (
+                <FindingsPage
+                  summaries={workspace.summaries}
+                  isDemoActive={workspace.isDemoActive}
+                  selectedScanId={workspace.selectedScanId}
+                  onSelectScan={workspace.setSelectedScanId}
+                  onSetTriage={workspace.setFindingTriage}
+                />
+              ) : activeRoute === 'risk' ? (
+                <RiskIntelligencePage
+                  summaries={workspace.summaries}
+                  onSelectProject={(id) => workspace.setSelectedProjectId(id)}
+                  selectedProjectId={workspace.selectedProjectId}
+                  selectedScanId={workspace.selectedScanId}
+                  onSelectScan={workspace.setSelectedScanId}
+                  isDemoActive={workspace.isDemoActive}
+                />
+              ) : activeRoute === 'graph' ? (
+                <DependencyGraphPage
+                  summaries={workspace.summaries}
+                  selectedProjectId={workspace.selectedProjectId}
+                  onSelectProject={(id) => workspace.setSelectedProjectId(id)}
+                />
+              ) : activeRoute === 'jobs' ? (
+                <ScanJobsPage
+                  summaries={workspace.summaries}
+                  isDemoActive={workspace.isDemoActive}
+                  hasActiveWork={workspace.hasActiveWork}
+                  onRefresh={() => void workspace.refresh()}
+                  onTriggerScan={workspace.triggerScanAction}
+                  onOpenFindings={(scanId) => {
+                    workspace.setSelectedScanId(scanId)
+                    navigate('findings')
+                  }}
+                />
+              ) : activeRoute === 'reports' ? (
+                <ReportsPage
+                  summaries={workspace.summaries}
+                  isDemoActive={workspace.isDemoActive}
+                />
+              ) : activeRoute === 'integrations' ? (
+                <IntegrationsPage
+                  apiHealthy={workspace.apiHealthy}
+                  liveProjects={workspace.liveProjects}
+                />
+              ) : (
+                <SettingsPage
+                  user={user}
+                  demoOverride={workspace.demoOverride}
+                  onDemoOverrideChange={workspace.setDemoOverride}
+                  onClearLocalTriage={clearLocalTriage}
+                  onLogout={onLogout}
+                />
+              )}
+            </WorkspaceErrorBoundary>
           </div>
-        </header>
-        <main id={activePage} className="mx-auto max-w-7xl px-5 py-8 sm:px-8 sm:py-10">
-          {activePage === 'repositories' ? <>
-            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-              <div><p className="text-xs font-medium uppercase tracking-[0.18em] text-slate-400">Private workspace</p><h1 className="mt-2 text-3xl font-semibold tracking-tight">Repositories</h1><p className="mt-2 text-sm text-slate-500">Create projects and submit ZIP archives for safe background unpacking.</p></div>
-            </div>
-            <section className="mt-7 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-              <h2 className="text-sm font-semibold">Create project</h2>
-              <form className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto]" onSubmit={(event) => void submitProject(event)}>
-                <label className="sr-only" htmlFor="project-name">Project name</label><input id="project-name" className="h-10 rounded-lg border border-slate-300 px-3 text-sm" maxLength={120} minLength={1} onChange={(event) => setProjectName(event.target.value)} placeholder="Project name" required value={projectName} />
-                <label className="sr-only" htmlFor="repository-url">Repository URL (optional)</label><input id="repository-url" className="h-10 rounded-lg border border-slate-300 px-3 text-sm" onChange={(event) => setRepositoryUrl(event.target.value)} placeholder="https://github.com/org/repo (optional)" type="url" value={repositoryUrl} />
-                <button className="h-10 rounded-lg bg-slate-900 px-4 text-sm font-medium text-white disabled:opacity-60" disabled={projectBusy}>Create project</button>
-              </form>
-              {repositoryError && <p className="mt-3 text-sm text-rose-700" role="alert">{repositoryError}</p>}
-              {repositoryNotice && <p className="mt-3 text-sm text-emerald-800" role="status">{repositoryNotice}</p>}
-            </section>
-            <section aria-label="Projects and uploads" className="mt-5 space-y-4">
-              {projects.length === 0 ? <div className="rounded-xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center"><h2 className="font-semibold">No projects yet</h2><p className="mt-2 text-sm text-slate-500">Create a project above to add a repository archive.</p><p className="mt-4 text-[11px] uppercase tracking-wider text-slate-400">Empty state · no scan data</p></div> : projects.map((project) => <article key={project.id} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start"><div><h2 className="font-semibold">{project.name}</h2>{project.repository_url && <p className="mt-1 break-all text-xs text-slate-500">{project.repository_url}</p>}</div><button className="self-start text-xs font-medium text-slate-500 hover:text-rose-700 disabled:opacity-50" disabled={projectBusy} onClick={() => void archiveProjectFromList(project.id)}>Archive project</button></div>
-                <div className="mt-5 flex flex-col gap-3 border-t border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-between"><div><p className="text-xs font-medium text-slate-700">Upload repository ZIP</p><p className="mt-1 text-[11px] text-slate-500">Private storage · size and archive limits apply · repository code is never run</p></div><label className="inline-flex cursor-pointer items-center justify-center rounded-lg border border-slate-300 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50">Choose .zip<input aria-label={`Upload ZIP for ${project.name}`} accept=".zip,application/zip" className="sr-only" disabled={projectBusy} onChange={(event) => { void submitArchive(project.id, event.target.files?.[0]); event.currentTarget.value = '' }} type="file" /></label></div>
-                {(jobsByProject[project.id]?.length ?? 0) > 0 && <div className="mt-4 border-t border-slate-100 pt-3"><h3 className="text-xs font-semibold text-slate-700">Recent processing jobs</h3><ul className="mt-2 space-y-2">{jobsByProject[project.id].map((job) => <li key={job.id} className="flex flex-wrap items-center justify-between gap-2 text-xs"><span className="font-mono text-slate-500">{job.id.slice(0, 8)}</span><span className="rounded-full bg-slate-100 px-2 py-1 capitalize text-slate-700">{job.status}</span>{job.status === 'completed' && <span className="text-slate-500">Archive unpacked safely; analysis is not enabled.</span>}{job.error_code && <span className="text-rose-700">{job.error_code}</span>}</li>)}</ul></div>}
-              </article>)}
-            </section>
-          </> : <>
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-            <div>
-              <p className="text-xs font-medium uppercase tracking-[0.18em] text-slate-400">Supply chain security</p>
-              <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-900">Overview</h1>
-              <p className="mt-2 max-w-xl text-sm leading-6 text-slate-500">A starting point for your software supply chain workspace.</p>
-            </div>
-            <button className="inline-flex h-10 items-center justify-center gap-2 self-start rounded-lg bg-slate-900 px-4 text-sm font-medium text-white shadow-sm transition hover:bg-slate-700 sm:self-auto" onClick={() => setActivePage('repositories')}>
-              <span aria-hidden="true" className="text-lg leading-none">+</span> Add repository
-            </button>
-          </div>
-          <section aria-label="Workspace summary" className="mt-8 grid gap-4 md:grid-cols-3">
-            {emptyCards.map((card) => (
-              <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm shadow-slate-200/40" key={card.label}>
-                <div className="flex items-start justify-between"><div aria-hidden="true" className="grid size-9 place-items-center rounded-lg bg-slate-100 text-lg text-slate-600">{card.icon}</div><span className="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-medium uppercase tracking-wide text-slate-500">Empty</span></div>
-                <h2 className="mt-5 text-sm font-semibold text-slate-800">{card.label}</h2>
-                <p className="mt-1.5 min-h-10 text-xs leading-5 text-slate-500">{card.description}</p>
-              </article>
-            ))}
-          </section>
-          <section className="mt-6 rounded-xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center sm:py-16">
-            <div aria-hidden="true" className="mx-auto grid size-12 place-items-center rounded-2xl bg-lime-50 text-xl text-lime-800">⌘</div>
-            <h2 className="mt-4 text-base font-semibold text-slate-800">Your workspace is ready</h2>
-            <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500">No scan data is available yet. Project management and safe ZIP ingestion are available from Repositories.</p>
-            <p className="mt-5 text-[11px] font-medium uppercase tracking-[0.16em] text-slate-400">Demo / empty state</p>
-          </section>
-          <footer className="mt-8 flex flex-col gap-1 border-t border-slate-200 pt-4 text-[11px] text-slate-400 sm:flex-row sm:justify-between"><span>SupplyChainX · Local development</span><span>Analysis features are not enabled in this milestone</span></footer>
-          </>}
         </main>
+
+        <footer className="flex flex-col gap-1 border-t border-slate-400/10 bg-[#080B12] px-6 py-3 text-[11px] text-slate-500 sm:flex-row sm:items-center sm:justify-between">
+          <span>SupplyChainX · Software Supply Chain Risk Intelligence</span>
+          <span>Zero-execution ZIP ingestion · Syft CycloneDX · OSV-Scanner · Gitleaks</span>
+        </footer>
       </div>
+
+      <ToastHost toasts={workspace.toasts} onDismiss={workspace.dismissToast} />
     </div>
   )
 }
@@ -299,14 +307,20 @@ export default function App() {
   useEffect(() => {
     let alive = true
     getCurrentUser()
-      .then((currentUser) => { if (alive) setUser(currentUser) })
+      .then((currentUser) => {
+        if (alive) setUser(currentUser)
+      })
       .catch((issue: unknown) => {
         if (!alive) return
         if (issue instanceof ApiError && issue.status === 401) setUser(null)
         else setSessionError(issue instanceof Error ? issue.message : 'Unable to verify the current session.')
       })
-      .finally(() => { if (alive) setCheckingSession(false) })
-    return () => { alive = false }
+      .finally(() => {
+        if (alive) setCheckingSession(false)
+      })
+    return () => {
+      alive = false
+    }
   }, [])
 
   async function signOut() {
@@ -323,13 +337,55 @@ export default function App() {
   }
 
   if (checkingSession) {
-    return <main className="grid min-h-screen place-items-center bg-slate-50 text-sm text-slate-500" aria-live="polite">Checking your session…</main>
+    return (
+      <main
+        className="grid min-h-screen place-items-center bg-[#080B12] text-sm text-slate-400"
+        aria-live="polite"
+      >
+        <div className="flex flex-col items-center gap-3">
+          <BrandMark size={42} />
+          <p className="font-mono text-xs text-slate-400">Checking your session…</p>
+        </div>
+      </main>
+    )
   }
+
   if (user) {
-    return <><Dashboard user={user} onLogout={() => void signOut()} />{sessionError && <p className="fixed bottom-4 right-4 rounded-lg bg-rose-50 px-4 py-3 text-sm text-rose-800" role="alert">{sessionError}{logoutBusy && ' Signing out…'}</p>}</>
+    return (
+      <>
+        <CommandCenter user={user} onLogout={() => void signOut()} />
+        {sessionError && (
+          <p
+            className="fixed bottom-4 left-4 z-50 rounded-lg border border-rose-500/35 bg-[#1C1218] px-4 py-3 text-sm text-rose-200"
+            role="alert"
+          >
+            {sessionError}
+            {logoutBusy && ' Signing out…'}
+          </p>
+        )}
+      </>
+    )
   }
+
   if (sessionError) {
-    return <main className="grid min-h-screen place-items-center bg-slate-50 p-6"><div className="max-w-md rounded-xl border border-rose-200 bg-white p-6 text-sm text-rose-800" role="alert">{sessionError}<button className="ml-3 font-semibold underline" onClick={() => window.location.reload()}>Retry</button></div></main>
+    return (
+      <main className="grid min-h-screen place-items-center bg-[#080B12] p-6">
+        <div
+          className="max-w-md rounded-xl border border-rose-500/35 bg-[#101620] p-6 text-sm text-rose-200"
+          role="alert"
+        >
+          {sessionError}
+          <button
+            type="button"
+            className="ml-3 font-semibold text-cyan-300 underline"
+            onClick={() => window.location.reload()}
+          >
+            Retry
+          </button>
+        </div>
+      </main>
+    )
   }
+
   return <AuthPage onAuthenticated={setUser} />
 }

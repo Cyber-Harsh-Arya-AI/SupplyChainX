@@ -22,6 +22,8 @@ class RepositoryUploadRead(BaseModel):
 
     id: UUID
     project_id: int
+    finding_scope_id: UUID | None = None
+    lineage_policy: str | None = None
     original_filename: str
     archive_sha256: str
     archive_size_bytes: int

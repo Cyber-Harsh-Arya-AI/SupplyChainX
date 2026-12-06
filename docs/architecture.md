@@ -1,20 +1,74 @@
 # SupplyChainX architecture
 
-## Application and authentication
-
-The browser loads the React application from Nginx. Nginx forwards `/api/` requests to FastAPI. The frontend keeps authenticated state in memory and authenticates requests with an HttpOnly cookie; no bearer token is exposed to JavaScript storage. FastAPI verifies HS256 JWT claims, expiration, issuer, and audience, then looks up the UUID user in PostgreSQL for every protected request. Passwords are stored only as Argon2id hashes.
+## Services and trust boundaries
 
 ```text
-Browser → Nginx → FastAPI → SQLAlchemy → PostgreSQL
-                                  └→ HttpOnly session cookie (JWT)
-Redis (reserved for future background jobs)
+Browser → Nginx → FastAPI → PostgreSQL (system of record)
+                         └→ Redis/RQ (delivery queue)
+                                      ↓
+                               isolated worker
+                                      ↓
+                     private ingestion volume
+                                      ↑
+                           API + reconciler
 ```
 
-Alembic migration `0001_projects` creates project metadata. Migration `0002_users` adds the unique-email users table without rewriting the earlier migration. Normal Compose deployment keeps the existing named PostgreSQL volume. The test profile uses a separate PostgreSQL service on tmpfs and does not mount the development volume.
+- Nginx serves the React application and proxies API requests.
+- FastAPI authenticates users, scopes projects and jobs by owner, validates uploads, and writes archive bytes to private storage.
+- PostgreSQL owns project, upload, and job state. Alembic migrations are append-only; migration `0005_job_reliability` follows expanded-quota migration `0004`, and `0006_dispatch_attempt` records the attempt represented by each RQ delivery.
+- Redis/RQ transports JSON-serialized task IDs. Redis is limited to 96 MiB with `noeviction`; when full it rejects writes rather than discarding queue keys. The API leaves the committed job queued, records bounded dispatch failures, and returns its job status. After the configured dispatch retry limit the job becomes failed with `queue_unavailable`.
+- The worker receives a generated job UUID, atomically claims the next attempt in PostgreSQL, verifies the stored archive length and SHA-256, revalidates the ZIP, and writes regular files to a private per-attempt workspace. It never invokes repository code, scripts, or executables and has no Docker socket mount.
+- The reconciler shares only the private ingestion volume and the database/Redis network. It periodically dispatches due queued jobs, recovers stale work, and performs retention cleanup. It does not authenticate users and uses an ephemeral process-local JWT secret.
+- API and worker share the `ingestion_data` volume. Archive content is not served by Nginx. API, worker, Redis, database, and reconciler have explicit CPU and memory limits.
 
-## Security boundaries and limitations
+## Job lifecycle and concurrency
 
-- CORS allows only configured origins and credentialed requests; mutating auth requests reject disallowed `Origin` headers.
-- Local development cookies are not `Secure` over HTTP. Production defaults them to `Secure`; TLS must be provided by the deployment.
-- Logout clears the browser cookie. There is no token revocation list, refresh flow, MFA, email verification, password reset, rate limiting, or account lockout yet.
-- Future archive processing and scanner workers must validate untrusted input, enforce resource/time limits, and never execute uploaded code or build scripts.
+PostgreSQL is authoritative for lifecycle state:
+
+```text
+queued → running → completed
+   ↑         ├──→ queued (bounded retry)
+   └─────────└──→ failed (attempt limit or invalid archive)
+```
+
+The API commits upload metadata and a queued job before contacting Redis. API dispatch and periodic reconciliation lock the same job row, use a monotonically increasing deterministic RQ ID, and check whether the current delivery is still queued or started. If Redis accepted a delivery but the database commit was interrupted, the next reconciler can find that delivery instead of adding a second active one. The worker uses a conditional SQL update to claim only `queued` jobs, so duplicate/stale RQ messages cannot concurrently claim the same attempt.
+
+The worker increments `attempt_count` on claim and writes a heartbeat to `updated_at` during archive reads and extraction. A separate reconciler uses `FOR UPDATE SKIP LOCKED` and a conditional stale-time update. The default stale timeout is 300 seconds; RQ tasks are limited to 180 seconds and a healthy worker refreshes its heartbeat every 15 seconds. A stale attempt is requeued with bounded exponential delay while attempts remain, otherwise it becomes failed. Each attempt has a distinct directory. After fencing the old attempt in PostgreSQL, recovery removes only that attempt’s partial workspace; a still-running old process observes that it lost the database lease and exits.
+
+Queue dispatch failures and processing retries are bounded by `MAX_INGESTION_ATTEMPTS` (default 3). Redis errors are logged with job ID and error category only. RQ callbacks improve prompt recovery when invoked, but correctness does not depend on callbacks running after a hard kill or host restart.
+
+## Archive safety and storage retention
+
+Uploads are streamed to a generated UUID `.part` path with mode `0600`; the API enforces a body/upload ceiling, hashes bytes while writing, validates the ZIP before registering it, and removes the `.part` file in a `finally` block, including cancellation. The client filename is display metadata only. No client-supplied path is accepted.
+
+Validation rejects traversal, absolute/drive paths, duplicate/case-colliding paths, file/child conflicts, symlinks and special files, encryption, ZIP64, unsupported compression, and configured count, size, total expansion, and compression-ratio excess. It counts central-directory records before materializing `ZipInfo` objects. Extraction is chunked and rechecks actual expanded bytes and member lengths. Files are created exclusively with mode `0600` beneath a new `0700` attempt directory. A checksum mismatch or invalid archive fails without exposing its contents in logs.
+
+The reconciler retains completed archives and workspaces for 30 days and failed-job files for 7 days by default. It keeps database history, marks removed files to release per-user quotas, never cleans queued/running jobs, and removes old unreferenced files and abandoned partial uploads after 24 hours. Retention settings are configurable with `COMPLETED_ARCHIVE_RETENTION_DAYS`, `COMPLETED_WORKSPACE_RETENTION_DAYS`, `FAILED_UPLOAD_RETENTION_DAYS`, and `ORPHAN_FILE_RETENTION_HOURS`.
+
+## Authentication and deployment limits
+
+Passwords use Argon2id. Session JWTs are held in HttpOnly cookies and checked against issuer, audience, and expiration. Project and job queries are owner-scoped; cross-owner resources return 404. CORS origins are explicit and mutating routes require a trusted origin.
+
+The Compose test profile uses a separate PostgreSQL database on tmpfs and a separate Redis service; it does not mount the development `postgres_data` volume. Production still requires deployment TLS, an explicit data-retention policy appropriate to the organization, and operational monitoring of Redis capacity and reconciler health.
+
+## Scan provenance and sequence ledger hardening
+
+Migration `0018_provenance_hardening` binds each scan's upload and ingestion job with a composite foreign key and prevents those provenance columns from being reassigned. Migration `0019_attestation_project_provenance` binds each cutover to a deterministic SHA-256 digest of the exact scoped prefix and enforces that each ingestion job and upload share a project. Runtime services use `RUNTIME_DATABASE_URL`, a non-superuser role with DML grants; `MIGRATION_DATABASE_URL` is available only to the one-shot migration service. The API waits for successful migration-service completion and receives only the runtime URL. The runtime role has no direct privileges on the sequence allocation or cutover tables. Sequence trigger functions run as the migration owner with a fixed schema search path so normal scan creation can consume ledger rows. Statement-level `TRUNCATE` triggers and immutable cutover records provide defense in depth. Database owners and superusers remain trusted administrators and can alter or disable triggers; they must not be used by long-lived runtime services.
+
+Migration 0018 locks projects, scopes, uploads, ingestion jobs, scan executions, and allocation rows before validating history, holding locks through enforcement installation. It writes a cutover marker and per-scope baseline. Scans without ledger rows are never silently treated as legacy: if they form a missing prefix, the migration requires `SUPPLYCHAINX_LEGACY_SEQUENCE_BASELINES` containing the verified sequence ceiling, approver, and evidence reference. Migration 0019 computes canonical UTF-8 JSON (sorted keys, compact separators) over scope identity and the exact ordered scan/upload/job identity prefix, then stores its lowercase SHA-256 digest. For operator-attested prefixes, `SUPPLYCHAINX_LEGACY_SEQUENCE_HISTORY_CONFIRMATIONS` must independently provide the matching digest and confirmer. Evidence references are unique across cutovers. Partial gaps, digest mismatches, counter mismatches, and inconsistent project provenance fail closed. No allocation rows are fabricated. Migration 0020 makes `repository_uploads.archive_sha256` immutable on every update using a null-safe database trigger; existing nullable legacy values, if present, remain unchanged and readable. Its downgrade refuses while any upload row exists. Future scopes are distinguished by creation after the recorded cutover; their sequences must have ledger entries.
+
+Compose runs production migrations in the one-shot `migrate` service. API, worker, and reconciler receive only the restricted runtime URL. The normal `test-runner` runs non-migration tests without `MIGRATION_DATABASE_URL`; migration tests run in the separate short-lived `test-migration-runner` against the isolated test database. The test runner still receives the test-only database URL needed by existing integration fixtures; it is never a deployment database credential.
+
+## Dependency scanning architecture
+
+Ingestion jobs and scan executions are separate PostgreSQL entities. An upload can have many historical scan executions, while a partial unique index permits at most one queued or running scan per upload. Each scan has independent `sbom`, `vulnerability`, `gitleaks`, `trivy`, and `semgrep` stage records. Scan states include queued, running, completed, partial, and failed; `partial` means the SBOM succeeded but one or more later scanner stages did not complete. A scanner failure never deletes or replaces a previously committed SBOM or successful stage result.
+
+The worker reads only the already extracted workspace. It does not install dependencies or invoke package managers, build tools, or repository scripts. The backend image installs pinned Syft 1.57.2, OSV-Scanner 2.7.1, Gitleaks 8.30.1, Trivy 0.76.2, and Semgrep 1.187.0, then checks actual binary versions and CLIs during image build. Syft produces CycloneDX JSON. OSV-Scanner 2.7.1 consumes that SBOM using its verified v2 `scan source --sbom ... --format json` interface. Gitleaks 8.30.1 uses the verified `dir` interface with JSON reporting, maximum redaction, no banner/color, and a trusted private config enabling its built-in rules. Trivy 0.76.2 runs filesystem misconfiguration checks only, explicitly selecting the supported Azure ARM, CloudFormation, Dockerfile, Helm, Kubernetes, Terraform/plan, and Ansible check types. Its invocation sets `--scanners misconfig`, `--parallel 1`, empty `--config=`, `--ignorefile=`, and `--secret-config=` values, offline mode, skipped vulnerability/check/version updates, and disabled telemetry. Repository Trivy configuration and ignore files cannot control execution; no vulnerability, secret, or license scanner is enabled. Trivy uses the release-embedded misconfiguration checks and does not fetch vulnerability databases or check bundles. Semgrep runs with the image-installed `supplychainx-curated-v1` ruleset at `/opt/supplychainx/semgrep-rules.yml`; the root-owned ruleset is read-only and its SHA-256 is recorded on the stage and normalized findings. Repository-supplied Semgrep configuration is never loaded. Semgrep runs sequentially with one job and a 512 MiB engine memory cap. A valid OSV JSON response with vulnerability evidence and exit code 1 is treated as a successful match result; Gitleaks exit code 1 is successful only with a valid report containing findings. Semgrep and Trivy require valid JSON and exit code zero (`--exit-code 0` for Trivy findings). Other nonzero exits, malformed responses, service errors, and timeouts are failures. Missing severity and fixed-version data remain unknown/absent.
+
+Scanner processes are launched sequentially with argument arrays and `shell=False`, in a new process group, under the non-root worker. Each stdout/stderr stream has a configurable hard byte limit (16 MiB default, 64 MiB maximum); exceeding it terminates the process tree. The default scanner timeout is 120 seconds. A heartbeat callback refreshes the PostgreSQL lease while a scanner runs. The worker commits stage/SBOM/findings only after verifying its per-attempt UUID fencing token in the same database transaction. Each attempt has a unique private directory; cleanup removes only that attempt directory. No Docker or Podman socket is mounted into the worker.
+
+The Syft stage persists exact version provenance, generation time, format, content size, component count, and SHA-256. The OSV stage preserves bounded raw JSON evidence and version provenance. Vulnerability findings preserve raw vulnerability evidence, aliases, package identity, ecosystem, affected ranges, references, supplied severity, fixed versions when present, and scanner version. Gitleaks, Trivy, and Semgrep use the additive generic `security_findings` model. Gitleaks stores rule/detector metadata and location with a secret-independent fingerprint. Its JSON report is parsed in memory and discarded; secret and match fields are never persisted, logged, or returned. Trivy stores source `trivy`, category `misconfiguration`, check ID, known severity only, validated repository-relative target, optional line location, stable fingerprint, and bounded allowlisted evidence after common credential redaction. Raw Trivy JSON is discarded. Semgrep findings store source `semgrep`, category `sast`, rule identity, nullable severity/confidence, CWE/OWASP metadata when supplied, location, a stable fingerprint, and a bounded code excerpt after credential redaction. Semgrep raw output is discarded. Findings have per-scan fingerprint uniqueness so retries are idempotent while separate scans retain history.
+
+`POST /api/v1/uploads/{upload_id}/scans` creates a new scan after successful ingestion. `GET /api/v1/uploads/{upload_id}/scans` lists history. `GET /api/v1/scans/{scan_id}` reports lifecycle, per-stage status, vulnerability counts, and secret/SAST/misconfiguration counts by severity. `GET /api/v1/scans/{scan_id}/sbom` returns metadata, and `/sbom/content` returns CycloneDX bytes with a SHA-256 header, subject to the response byte limit. `/findings` is a paginated OSV endpoint, and `/findings/{finding_id}` returns an individual vulnerability finding and evidence. `/security-findings` supports paginated source, category, and severity filters; `/security-findings/{finding_id}` returns generic finding metadata and sanitized evidence. No Gitleaks report, detected secret value, unrestricted Trivy JSON, or unrestricted Semgrep output is returned. All routes require authentication and derive ownership through the upload's project.
+
+The existing reconciler dispatches due queued scans and fences/retries stale running attempts after `STALE_SCAN_TIMEOUT_SECONDS` (default 420 seconds). It marks interrupted stages failed, preserves any SBOM and completed stage results, and applies bounded scan retries (`MAX_SCAN_ATTEMPTS`, default 3). Orphan attempt directories are removed only after the configured orphan retention interval and only when their attempt token is not active. Completed scan results are retained with database history; SBOM retention currently follows the database record and there is no separate scan-result pruning policy. OSV lookup depends on OSV.dev availability; an outage is visible as a partial scan and does not affect ingestion or SBOM generation. Gitleaks scans repository files with its default rules; Git history scanning and custom user-provided rule configuration are not exposed. Semgrep uses only the curated local rules bundled in the image; Git history analysis, user-configurable rules, and Semgrep Supply Chain are out of scope. Credential redaction is conservative pattern-based handling of common token formats and secret assignments, so additional organization-specific secret formats may require future rules.
