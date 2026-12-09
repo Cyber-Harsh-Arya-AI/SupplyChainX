@@ -17,7 +17,7 @@ export function SettingsPage({
   return (
     <div className="scx-animate-in space-y-6">
       <div>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-cyan-400">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-violet-400">
           Workspace Preferences
         </p>
         <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-50">Settings</h1>
@@ -63,7 +63,7 @@ export function SettingsPage({
                 id="settings-data-mode"
                 value={demoOverride}
                 onChange={(e) => onDemoOverrideChange(e.target.value as 'auto' | 'demo' | 'live')}
-                className="mt-1.5 h-10 w-full rounded-lg border border-slate-400/20 bg-[#080B12] px-3 text-xs text-slate-100"
+                className="mt-1.5 h-10 w-full rounded-lg border border-slate-400/20 bg-[#101014] px-3 text-xs text-slate-100"
               >
                 <option value="auto">Auto (Demo Preview when backend has 0 projects)</option>
                 <option value="live">Live Backend Only</option>
@@ -71,7 +71,7 @@ export function SettingsPage({
               </select>
             </div>
 
-            <div className="rounded-xl border border-slate-400/12 bg-[#151D29] p-4">
+            <div className="rounded-xl border border-slate-400/12 bg-[#292931] p-4">
               <p className="font-medium text-slate-200">Local Vulnerability Triage Labels</p>
               <p className="mt-1 text-[11px] text-slate-400">
                 Triage statuses (Open / Investigating / Mitigated / Accepted) are stored locally in browser storage since the backend does not expose a triage mutation endpoint yet.
@@ -79,7 +79,7 @@ export function SettingsPage({
               <button
                 type="button"
                 onClick={onClearLocalTriage}
-                className="mt-3 rounded-lg border border-slate-400/20 px-3 py-1.5 text-[11px] font-medium text-slate-200 hover:border-cyan-400/40"
+                className="mt-3 rounded-lg border border-slate-400/20 px-3 py-1.5 text-[11px] font-medium text-slate-200 hover:border-violet-400/40"
               >
                 Reset Local Triage Cache
               </button>

@@ -292,7 +292,7 @@ export function FindingsPage({
         header: 'CVE / Advisory',
         cell: ({ row }) => (
           <div>
-            <p className="font-mono font-semibold text-cyan-200">{row.original.vulnerability_id}</p>
+            <p className="font-mono font-semibold text-violet-200">{row.original.vulnerability_id}</p>
             {row.original.aliases[0] && row.original.aliases[0] !== row.original.vulnerability_id && (
               <p className="font-mono text-[10px] text-slate-400">{row.original.aliases[0]}</p>
             )}
@@ -356,7 +356,7 @@ export function FindingsPage({
         accessorKey: 'triageStatus',
         header: 'Triage',
         cell: ({ row }) => (
-          <span className="rounded border border-slate-400/20 bg-[#080B12] px-2 py-0.5 text-[10px] capitalize text-slate-300">
+          <span className="rounded border border-slate-400/20 bg-[#101014] px-2 py-0.5 text-[10px] capitalize text-slate-300">
             {row.original.triageStatus}
           </span>
         ),
@@ -438,7 +438,7 @@ export function FindingsPage({
     <div className="scx-animate-in space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-cyan-400">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-violet-400">
             Threat &amp; Advisory Triage
           </p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-50">
@@ -456,18 +456,18 @@ export function FindingsPage({
             aria-label="Select scan for findings"
             value={selectedScanId}
             onChange={(event) => onSelectScan(event.target.value)}
-            className="h-9 max-w-72 rounded-lg border border-slate-400/15 bg-[#101620] px-2.5 text-xs text-slate-200"
+            className="h-9 max-w-72 rounded-lg border border-slate-400/15 bg-[#23232A] px-2.5 text-xs text-slate-200"
           >
             <option value="">All latest scans</option>
             {scanOptions.map((scan) => <option key={scan.id} value={scan.id}>{scan.label}</option>)}
           </select>
-          <div className="inline-flex rounded-lg border border-slate-400/15 bg-[#101620] p-1 text-xs">
+          <div className="inline-flex rounded-lg border border-slate-400/15 bg-[#23232A] p-1 text-xs">
             <button
               type="button"
               onClick={() => setTab('vulnerabilities')}
               className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 font-medium transition ${
                 tab === 'vulnerabilities'
-                  ? 'bg-cyan-500/20 text-cyan-200'
+                  ? 'bg-violet-500/20 text-violet-200'
                   : 'text-slate-400 hover:text-slate-200'
               }`}
             >
@@ -478,7 +478,7 @@ export function FindingsPage({
               onClick={() => setTab('security')}
               className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 font-medium transition ${
                 tab === 'security'
-                  ? 'bg-cyan-500/20 text-cyan-200'
+                  ? 'bg-violet-500/20 text-violet-200'
                   : 'text-slate-400 hover:text-slate-200'
               }`}
             >
@@ -490,9 +490,9 @@ export function FindingsPage({
             type="button"
             onClick={exportCsv}
             disabled={filtered.length === 0}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-400/20 bg-[#151D29] px-3 py-2 text-xs font-medium text-slate-200 hover:border-cyan-400/40"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-400/20 bg-[#292931] px-3 py-2 text-xs font-medium text-slate-200 hover:border-violet-400/40"
           >
-            <Download className="size-3.5 text-cyan-300" /> Export CSV
+            <Download className="size-3.5 text-violet-300" /> Export CSV
           </button>}
         </div>
       </div>
@@ -512,7 +512,7 @@ export function FindingsPage({
               </p>
             )}
           </div>
-          <div className="flex flex-wrap items-center gap-2.5 border-b border-slate-400/12 bg-[#151D29]/75 p-4">
+          <div className="flex flex-wrap items-center gap-2.5 border-b border-slate-400/12 bg-[#292931]/75 p-4">
             <div className="relative min-w-52 flex-1">
               <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-slate-500" />
               <input
@@ -521,7 +521,7 @@ export function FindingsPage({
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search CVE, GHSA, package, or title…"
                 aria-label="Search findings"
-                className="h-9 w-full rounded-lg border border-slate-400/15 bg-[#080B12] pl-9 pr-3 text-xs text-slate-100 outline-none focus:border-cyan-400/50"
+                className="h-9 w-full rounded-lg border border-slate-400/15 bg-[#101014] pl-9 pr-3 text-xs text-slate-100 outline-none focus:border-violet-400/50"
               />
             </div>
 
@@ -529,7 +529,7 @@ export function FindingsPage({
               aria-label="Filter by severity"
               value={severityFilter}
               onChange={(e) => setSeverityFilter(e.target.value)}
-              className="h-9 rounded-lg border border-slate-400/15 bg-[#080B12] px-2.5 text-xs text-slate-200"
+              className="h-9 rounded-lg border border-slate-400/15 bg-[#101014] px-2.5 text-xs text-slate-200"
             >
               <option value="all">All Severities</option>
               <option value="critical">Critical</option>
@@ -542,7 +542,7 @@ export function FindingsPage({
               aria-label="Filter by triage status"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="h-9 rounded-lg border border-slate-400/15 bg-[#080B12] px-2.5 text-xs text-slate-200"
+              className="h-9 rounded-lg border border-slate-400/15 bg-[#101014] px-2.5 text-xs text-slate-200"
             >
               <option value="all">All Statuses</option>
               <option value="open">Open</option>
@@ -555,7 +555,7 @@ export function FindingsPage({
               aria-label="Filter by project"
               value={projectFilter}
               onChange={(e) => setProjectFilter(e.target.value)}
-              className="h-9 rounded-lg border border-slate-400/15 bg-[#080B12] px-2.5 text-xs text-slate-200"
+              className="h-9 rounded-lg border border-slate-400/15 bg-[#101014] px-2.5 text-xs text-slate-200"
             >
               <option value="all">All Projects</option>
               {summaries.map((s) => (
@@ -569,7 +569,7 @@ export function FindingsPage({
               aria-label="Filter by ecosystem"
               value={ecosystemFilter}
               onChange={(e) => setEcosystemFilter(e.target.value)}
-              className="h-9 rounded-lg border border-slate-400/15 bg-[#080B12] px-2.5 text-xs text-slate-200"
+              className="h-9 rounded-lg border border-slate-400/15 bg-[#101014] px-2.5 text-xs text-slate-200"
             >
               <option value="all">All Ecosystems</option>
               {ecosystems.map((eco) => (
@@ -583,7 +583,7 @@ export function FindingsPage({
               aria-label="Filter by minimum CVSS"
               value={minCvss}
               onChange={(e) => setMinCvss(Number(e.target.value))}
-              className="h-9 rounded-lg border border-slate-400/15 bg-[#080B12] px-2.5 text-xs text-slate-200"
+              className="h-9 rounded-lg border border-slate-400/15 bg-[#101014] px-2.5 text-xs text-slate-200"
             >
               <option value={0}>Any CVSS</option>
               <option value={4}>CVSS ≥ 4.0</option>
@@ -593,8 +593,8 @@ export function FindingsPage({
           </div>
 
           {selectedCount > 0 && (
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-cyan-400/20 bg-cyan-500/10 px-4 py-2.5 text-xs">
-              <span className="font-medium text-cyan-200">{selectedCount} finding(s) selected</span>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-violet-400/20 bg-violet-500/10 px-4 py-2.5 text-xs">
+              <span className="font-medium text-violet-200">{selectedCount} finding(s) selected</span>
               <div className="flex items-center gap-2">
                 {(['open', 'investigating', 'mitigated', 'accepted'] as const).map((status) => (
                   <button
@@ -607,7 +607,7 @@ export function FindingsPage({
                       onSetTriage(ids, status)
                       setSelectedIds({})
                     }}
-                    className="rounded border border-cyan-400/30 bg-[#101620] px-2.5 py-1 text-[11px] capitalize text-slate-200 hover:border-cyan-400"
+                    className="rounded border border-violet-400/30 bg-[#23232A] px-2.5 py-1 text-[11px] capitalize text-slate-200 hover:border-violet-400"
                   >
                     Mark {status}
                   </button>
@@ -632,7 +632,7 @@ export function FindingsPage({
             <>
               <div className="max-h-[540px] overflow-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="sticky top-0 z-10 border-b border-slate-400/15 bg-[#151D29] text-[10px] uppercase tracking-wider text-slate-400">
+                  <thead className="sticky top-0 z-10 border-b border-slate-400/15 bg-[#292931] text-[10px] uppercase tracking-wider text-slate-400">
                     {table.getHeaderGroups().map((hg) => (
                       <tr key={hg.id}>
                         {hg.headers.map((header) => (
@@ -659,7 +659,7 @@ export function FindingsPage({
                       <tr
                         key={row.id}
                         onClick={() => setActiveFinding(row.original)}
-                        className={`cursor-pointer transition hover:bg-[#151D29]/80 ${
+                        className={`cursor-pointer transition hover:bg-[#292931]/80 ${
                           row.original.severityBucket === 'critical' ? 'bg-rose-500/[0.04]' : ''
                         }`}
                       >
@@ -725,7 +725,7 @@ export function FindingsPage({
               aria-label="Filter source findings by scanner"
               value={sourceFilter}
               onChange={(event) => setSourceFilter(event.target.value)}
-              className="h-9 rounded-lg border border-slate-400/15 bg-[#080B12] px-2.5 text-xs text-slate-200"
+              className="h-9 rounded-lg border border-slate-400/15 bg-[#101014] px-2.5 text-xs text-slate-200"
             >
               <option value="all">All scanners</option>
               <option value="gitleaks">Gitleaks</option>
@@ -738,7 +738,7 @@ export function FindingsPage({
               aria-label="Filter source findings by category"
               value={categoryFilter}
               onChange={(event) => setCategoryFilter(event.target.value)}
-              className="h-9 rounded-lg border border-slate-400/15 bg-[#080B12] px-2.5 text-xs text-slate-200"
+              className="h-9 rounded-lg border border-slate-400/15 bg-[#101014] px-2.5 text-xs text-slate-200"
             >
               <option value="all">All categories</option>
               <option value="secret">Secrets</option>
@@ -751,7 +751,7 @@ export function FindingsPage({
               aria-label="Filter source findings by severity"
               value={securitySeverityFilter}
               onChange={(event) => setSecuritySeverityFilter(event.target.value)}
-              className="h-9 rounded-lg border border-slate-400/15 bg-[#080B12] px-2.5 text-xs text-slate-200"
+              className="h-9 rounded-lg border border-slate-400/15 bg-[#101014] px-2.5 text-xs text-slate-200"
             >
               <option value="all">All severities</option>
               <option value="critical">Critical</option>
@@ -784,11 +784,11 @@ export function FindingsPage({
                   key={sec.id}
                   type="button"
                   onClick={() => setActiveSecret(sec)}
-                  className="flex w-full items-center justify-between gap-4 rounded-xl border border-slate-400/15 bg-[#151D29] p-4 text-left transition hover:border-cyan-400/40"
+                  className="flex w-full items-center justify-between gap-4 rounded-xl border border-slate-400/15 bg-[#292931] p-4 text-left transition hover:border-violet-400/40"
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="rounded bg-cyan-500/15 px-2 py-0.5 font-mono text-[10px] text-cyan-200">
+                      <span className="rounded bg-violet-500/15 px-2 py-0.5 font-mono text-[10px] text-violet-200">
                         {sec.source_scanner} · {sec.rule_id}
                       </span>
                       <span className="text-xs text-slate-400">{sec.projectName}</span>
@@ -835,7 +835,7 @@ export function FindingsPage({
               <div className="flex items-center gap-2">
                 <SeverityBadge severity={activeFinding.severityBucket} />
                 {activeFinding.cvssScore !== null && (
-                  <span className="rounded-full border border-slate-400/20 bg-[#151D29] px-2.5 py-0.5 font-mono font-semibold text-slate-100">
+                  <span className="rounded-full border border-slate-400/20 bg-[#292931] px-2.5 py-0.5 font-mono font-semibold text-slate-100">
                     CVSS {activeFinding.cvssScore.toFixed(1)}
                   </span>
                 )}
@@ -848,7 +848,7 @@ export function FindingsPage({
                   onSetTriage([activeFinding.id], next)
                   setActiveFinding({ ...activeFinding, triageStatus: next })
                 }}
-                className="h-8 rounded-lg border border-slate-400/20 bg-[#080B12] px-2.5 text-xs capitalize text-slate-200"
+                className="h-8 rounded-lg border border-slate-400/20 bg-[#101014] px-2.5 text-xs capitalize text-slate-200"
               >
                 <option value="open">Open</option>
                 <option value="investigating">Investigating</option>
@@ -857,7 +857,7 @@ export function FindingsPage({
               </select>
             </div>
 
-            <div className="rounded-xl border border-slate-400/12 bg-[#151D29] p-4">
+            <div className="rounded-xl border border-slate-400/12 bg-[#292931] p-4">
               <p className="text-[10px] uppercase tracking-wider text-slate-400">Summary</p>
               <p className="mt-1.5 leading-5 text-slate-100">
                 {activeFinding.summary || 'No summary supplied by upstream OSV advisory.'}
@@ -865,13 +865,13 @@ export function FindingsPage({
             </div>
 
             <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-xl border border-slate-400/12 bg-[#151D29] p-3">
+              <div className="rounded-xl border border-slate-400/12 bg-[#292931] p-3">
                 <p className="text-[10px] text-slate-400">Installed Version</p>
                 <p className="mt-1 font-mono font-semibold text-rose-300">
                   {activeFinding.installed_version || 'unknown'}
                 </p>
               </div>
-              <div className="rounded-xl border border-slate-400/12 bg-[#151D29] p-3">
+              <div className="rounded-xl border border-slate-400/12 bg-[#292931] p-3">
                 <p className="text-[10px] text-slate-400">Fixed Versions</p>
                 <p className="mt-1 font-mono font-semibold text-emerald-300">
                   {activeFinding.fixed_versions.length ? activeFinding.fixed_versions.join(', ') : 'None supplied'}
@@ -903,7 +903,7 @@ export function FindingsPage({
                           href={url}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1 break-all font-mono text-[11px] text-cyan-300 hover:underline"
+                          className="inline-flex items-center gap-1 break-all font-mono text-[11px] text-violet-300 hover:underline"
                         >
                           {url} <ExternalLink className="size-3 shrink-0" />
                         </a>
@@ -922,7 +922,7 @@ export function FindingsPage({
               {evidenceLoading ? (
                 <p className="mt-2 text-slate-400">Loading scanner evidence…</p>
               ) : (
-                <pre className="mt-2 max-h-80 overflow-auto rounded-xl border border-slate-400/15 bg-[#080B12] p-4 font-mono text-[11px] leading-5 text-slate-200">
+                <pre className="mt-2 max-h-80 overflow-auto rounded-xl border border-slate-400/15 bg-[#101014] p-4 font-mono text-[11px] leading-5 text-slate-200">
                   {JSON.stringify(findingDetail?.raw_evidence ?? activeFinding, null, 2)}
                 </pre>
               )}
@@ -940,7 +940,7 @@ export function FindingsPage({
       >
         {activeSecret && (
           <div className="space-y-4 text-xs">
-            <div className="rounded-xl border border-slate-400/15 bg-[#151D29] p-4">
+            <div className="rounded-xl border border-slate-400/15 bg-[#292931] p-4">
               <p className="text-[10px] uppercase text-slate-400">Location</p>
               <p className="mt-1 font-mono text-amber-200">
                 {activeSecret.file_path}
@@ -949,7 +949,7 @@ export function FindingsPage({
             </div>
             <div>
               <p className="font-semibold text-slate-200">Safe Evidence (Sensitive code redacted)</p>
-              <pre className="mt-2 max-h-80 overflow-auto rounded-xl border border-slate-400/15 bg-[#080B12] p-4 font-mono text-[11px] text-slate-200">
+              <pre className="mt-2 max-h-80 overflow-auto rounded-xl border border-slate-400/15 bg-[#101014] p-4 font-mono text-[11px] text-slate-200">
                 {JSON.stringify(activeSecret.sanitized_evidence, null, 2)}
               </pre>
             </div>

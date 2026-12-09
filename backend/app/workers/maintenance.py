@@ -6,6 +6,8 @@ import logging
 import os
 import secrets
 import shutil
+import signal
+import threading
 import time
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -25,6 +27,13 @@ from app.services.archive import remove_workspace_attempt, upload_path, workspac
 from app.services.lifecycle_persistence import advance_scope_lifecycle
 from app.services.queue import enqueue_queued_job, get_ingestion_queue
 from app.services.scan_queue import enqueue_scan_execution
+from app.workers.healthcheck import (
+    HEARTBEAT_PATH,
+    begin_reconciliation_cycle,
+    finish_reconciliation_cycle,
+    new_reconciler_heartbeat,
+    write_reconciler_heartbeat,
+)
 from app.workers.ingestion import _retry_delay
 
 logger = logging.getLogger(__name__)
@@ -465,9 +474,42 @@ def reconcile_lifecycle_evaluations(batch_size: int = 50) -> int:
 
 
 def run_forever() -> None:
+    stop = threading.Event()
+
+    def request_stop(signum, frame):
+        # Make repeated signals harmless, including during Event.set().
+        nonlocal stopping
+        if not stopping:
+            stopping = True
+            stop.set()
+
+    stopping = False
+    previous = {sig: signal.signal(sig, request_stop) for sig in (signal.SIGTERM, signal.SIGINT)}
+    try:
+        _run_cycles(stop)
+    finally:
+        for sig, handler in previous.items():
+            signal.signal(sig, handler)
+
+
+def _run_cycles(stop: threading.Event) -> None:
     settings = get_settings()
     next_cleanup = 0.0
-    while True:
+    heartbeat = new_reconciler_heartbeat()
+    try:
+        HEARTBEAT_PATH.unlink(missing_ok=True)
+    except OSError:
+        logger.error("Reconciler heartbeat initialization failed", extra={"error_category": "heartbeat_io"})
+    while not stop.is_set():
+        started = time.monotonic()
+        begin_reconciliation_cycle(
+            heartbeat, now_monotonic=started, now_utc=datetime.now(UTC).isoformat()
+        )
+        try:
+            write_reconciler_heartbeat(heartbeat)
+        except OSError:
+            logger.error("Reconciler heartbeat write failed", extra={"error_category": "heartbeat_io"})
+        cycle_succeeded = False
         try:
             recover_stale_scan_executions()
             recover_stale_jobs()
@@ -479,9 +521,19 @@ def run_forever() -> None:
             if time.monotonic() >= next_cleanup:
                 cleanup_storage()
                 next_cleanup = time.monotonic() + 3600
+            cycle_succeeded = True
         except Exception as exc:
             logger.error("Ingestion maintenance cycle failed", extra={"error_category": type(exc).__name__})
-        time.sleep(settings.reconciliation_interval_seconds)
+        completed = time.monotonic()
+        completed_at = datetime.now(UTC).isoformat()
+        finish_reconciliation_cycle(
+            heartbeat, succeeded=cycle_succeeded, now_monotonic=completed, now_utc=completed_at
+        )
+        try:
+            write_reconciler_heartbeat(heartbeat)
+        except OSError:
+            logger.error("Reconciler heartbeat write failed", extra={"error_category": "heartbeat_io"})
+        stop.wait(settings.reconciliation_interval_seconds)
 
 
 if __name__ == "__main__":

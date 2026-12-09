@@ -31,7 +31,7 @@ afterEach(async () => {
 })
 
 describe('authenticated application shell', () => {
-  it('shows login instead of protected dashboard when no session exists', async () => {
+  it('shows the public landing page before login and keeps the dashboard protected', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn().mockResolvedValue(
@@ -44,8 +44,11 @@ describe('authenticated application shell', () => {
       await new Promise((resolve) => setTimeout(resolve, 10))
     })
 
-    expect(container.textContent).toContain('Welcome back')
+    expect(container.textContent).toContain('See every layer.')
     expect(container.textContent).not.toContain('Supply Chain Security Overview')
+    const signIn = Array.from(container.querySelectorAll('button')).find((button) => button.textContent?.includes('Sign in'))
+    await act(async () => signIn?.click())
+    expect(container.textContent).toContain('Welcome back')
   })
 
   it('restores the protected command center from the HttpOnly cookie session', async () => {

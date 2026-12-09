@@ -111,6 +111,7 @@ def run_scanner(
     timeout_seconds: int,
     max_output_bytes: int,
     progress_callback: Callable[[], None] | None = None,
+    syft_child: bool = False,
 ) -> ScannerResult:
     """Run one trusted scanner with bounded pipe buffers and process-tree cleanup."""
     if not 1 <= timeout_seconds <= 1800 or not 1024 <= max_output_bytes <= 64 * 1024 * 1024:
@@ -139,6 +140,8 @@ def run_scanner(
         "SEMGREP_SEND_METRICS": "off",
         "SEMGREP_ENABLE_VERSION_CHECK": "0",
     }
+    if syft_child:
+        environment["SYFT_CHECK_FOR_APP_UPDATE"] = "false"
     started = time.monotonic()
     try:
         process = subprocess.Popen(

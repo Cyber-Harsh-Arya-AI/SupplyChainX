@@ -26,10 +26,10 @@ type GraphEdge = {
 }
 
 const NODE_COLORS: Record<SeverityBucket, string> = {
-  critical: '#F43F5E',
-  high: '#F59E0B',
-  medium: '#EAB308',
-  low: '#22D3EE',
+  critical: '#EF5350',
+  high: '#F18C40',
+  medium: '#F2B14B',
+  low: '#BA9AFF',
   unknown: '#64748B',
 }
 
@@ -195,7 +195,7 @@ export function DependencyGraphPage({
     <div className="scx-animate-in space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-cyan-400">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-violet-400">
             Attack &amp; Dependency Topology
           </p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-50">
@@ -215,7 +215,7 @@ export function DependencyGraphPage({
                 setSelectedNodeId(null)
                 onSelectProject(Number(e.target.value))
               }}
-              className="h-9 rounded-lg border border-slate-400/20 bg-[#101620] px-3 text-xs text-slate-100"
+              className="h-9 rounded-lg border border-slate-400/20 bg-[#23232A] px-3 text-xs text-slate-100"
             >
               {summaries.map((s) => (
                 <option key={s.project.id} value={s.project.id}>
@@ -246,7 +246,7 @@ export function DependencyGraphPage({
         />
       ) : (
         <SurfaceCard className="overflow-hidden">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-400/12 bg-[#151D29]/70 px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-400/12 bg-[#292931]/70 px-4 py-3">
             <div className="flex flex-wrap items-center gap-2">
               <div className="relative w-52">
                 <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-slate-500" />
@@ -256,7 +256,7 @@ export function DependencyGraphPage({
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Find node…"
                   aria-label="Search graph nodes"
-                  className="h-8 w-full rounded-lg border border-slate-400/15 bg-[#080B12] pl-8 pr-2.5 text-xs text-slate-100 outline-none focus:border-cyan-400/50"
+                  className="h-8 w-full rounded-lg border border-slate-400/15 bg-[#101014] pl-8 pr-2.5 text-xs text-slate-100 outline-none focus:border-violet-400/50"
                 />
               </div>
 
@@ -267,7 +267,7 @@ export function DependencyGraphPage({
                 className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition ${
                   vulnerableOnly
                     ? 'border-rose-400/40 bg-rose-500/15 text-rose-200'
-                    : 'border-slate-400/15 bg-[#101620] text-slate-300'
+                    : 'border-slate-400/15 bg-[#23232A] text-slate-300'
                 }`}
               >
                 Vulnerable Only
@@ -278,8 +278,8 @@ export function DependencyGraphPage({
                 onClick={() => setFocusMode((v) => !v)}
                 className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition ${
                   focusMode
-                    ? 'border-cyan-400/40 bg-cyan-500/15 text-cyan-200'
-                    : 'border-slate-400/15 bg-[#101620] text-slate-300'
+                    ? 'border-violet-400/40 bg-violet-500/15 text-violet-200'
+                    : 'border-slate-400/15 bg-[#23232A] text-slate-300'
                 }`}
               >
                 <Crosshair className="size-3" /> Focus Mode
@@ -291,7 +291,7 @@ export function DependencyGraphPage({
                 type="button"
                 aria-label="Zoom out"
                 onClick={() => setZoom((z) => Math.max(0.55, z - 0.15))}
-                className="rounded-lg border border-slate-400/15 bg-[#101620] p-1.5 text-slate-300 hover:border-cyan-400/40"
+                className="rounded-lg border border-slate-400/15 bg-[#23232A] p-1.5 text-slate-300 hover:border-violet-400/40"
               >
                 <ZoomOut className="size-3.5" />
               </button>
@@ -302,7 +302,7 @@ export function DependencyGraphPage({
                 type="button"
                 aria-label="Zoom in"
                 onClick={() => setZoom((z) => Math.min(2.2, z + 0.15))}
-                className="rounded-lg border border-slate-400/15 bg-[#101620] p-1.5 text-slate-300 hover:border-cyan-400/40"
+                className="rounded-lg border border-slate-400/15 bg-[#23232A] p-1.5 text-slate-300 hover:border-violet-400/40"
               >
                 <ZoomIn className="size-3.5" />
               </button>
@@ -310,7 +310,7 @@ export function DependencyGraphPage({
                 type="button"
                 aria-label="Reset graph view"
                 onClick={resetView}
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-400/15 bg-[#101620] px-2.5 py-1.5 text-[11px] text-slate-300 hover:border-cyan-400/40"
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-400/15 bg-[#23232A] px-2.5 py-1.5 text-[11px] text-slate-300 hover:border-violet-400/40"
               >
                 <RotateCcw className="size-3" /> Reset
               </button>
@@ -319,7 +319,7 @@ export function DependencyGraphPage({
 
           <div className="grid lg:grid-cols-[1fr_300px]">
             <div
-              className="relative h-[480px] cursor-grab overflow-hidden bg-[#080B12] active:cursor-grabbing"
+              className="relative h-[480px] cursor-grab overflow-hidden bg-[#101014] active:cursor-grabbing"
               onMouseDown={(e) => setDragging({ x: e.clientX - pan.x, y: e.clientY - pan.y })}
               onMouseMove={(e) => {
                 if (dragging) setPan({ x: e.clientX - dragging.x, y: e.clientY - dragging.y })
@@ -352,7 +352,7 @@ export function DependencyGraphPage({
                         y1={a.y}
                         x2={b.x}
                         y2={b.y}
-                        stroke={isHighlighted ? '#22D3EE' : 'rgba(148,163,184,0.22)'}
+                        stroke={isHighlighted ? '#BA9AFF' : 'rgba(148,163,184,0.22)'}
                         strokeWidth={isHighlighted ? 2 : 1.1}
                         markerEnd="url(#scx-arrow)"
                       />
@@ -378,7 +378,7 @@ export function DependencyGraphPage({
                         {(isSelected || node.severity === 'critical') && (
                           <circle r={radius + 6} fill={color} fillOpacity="0.18" stroke={color} strokeOpacity="0.65" />
                         )}
-                        <circle r={radius} fill={color} stroke="#080B12" strokeWidth="2" />
+                        <circle r={radius} fill={color} stroke="#101014" strokeWidth="2" />
                         <text
                           y={radius + 13}
                           textAnchor="middle"
@@ -392,20 +392,20 @@ export function DependencyGraphPage({
                 </g>
               </svg>
 
-              <div className="pointer-events-none absolute bottom-3 left-3 flex flex-wrap items-center gap-3 rounded-lg border border-slate-400/15 bg-[#080B12]/90 px-3 py-1.5 text-[10px] text-slate-300">
+              <div className="pointer-events-none absolute bottom-3 left-3 flex flex-wrap items-center gap-3 rounded-lg border border-slate-400/15 bg-[#101014]/90 px-3 py-1.5 text-[10px] text-slate-300">
                 <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-rose-500" /> Critical</span>
                 <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-amber-500" /> High</span>
                 <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-yellow-500" /> Medium</span>
-                <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-cyan-400" /> Low / Clean</span>
+                <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-violet-400" /> Low / Clean</span>
                 <span className="flex items-center gap-1 text-slate-500"><Maximize2 className="size-2.5" /> Drag to pan</span>
               </div>
             </div>
 
-            <aside className="border-t border-slate-400/12 bg-[#101620] p-5 lg:border-l lg:border-t-0">
+            <aside className="border-t border-slate-400/12 bg-[#23232A] p-5 lg:border-l lg:border-t-0">
               {selectedNode ? (
                 <div className="space-y-4 text-xs">
                   <div className="flex items-start justify-between gap-2">
-                    <span className="rounded bg-slate-800 px-2 py-0.5 font-mono text-[10px] capitalize text-cyan-300">
+                    <span className="rounded bg-slate-800 px-2 py-0.5 font-mono text-[10px] capitalize text-violet-300">
                       {selectedNode.dependencyType}
                     </span>
                     <SeverityBadge severity={selectedNode.severity} compact />
@@ -417,11 +417,11 @@ export function DependencyGraphPage({
                     </p>
                   </div>
                   <dl className="grid grid-cols-2 gap-2.5">
-                    <div className="rounded-lg border border-slate-400/12 bg-[#151D29] p-2.5">
+                    <div className="rounded-lg border border-slate-400/12 bg-[#292931] p-2.5">
                       <dt className="text-[10px] text-slate-400">License</dt>
                       <dd className="mt-0.5 font-medium text-slate-100">{selectedNode.license}</dd>
                     </div>
-                    <div className="rounded-lg border border-slate-400/12 bg-[#151D29] p-2.5">
+                    <div className="rounded-lg border border-slate-400/12 bg-[#292931] p-2.5">
                       <dt className="text-[10px] text-slate-400">Vulnerabilities</dt>
                       <dd className="mt-0.5 font-mono font-semibold text-rose-300">
                         {selectedNode.vulnerabilityCount ?? 'Unavailable'}
@@ -441,7 +441,7 @@ export function DependencyGraphPage({
                               <button
                                 type="button"
                                 onClick={() => setSelectedNodeId(id)}
-                                className="flex w-full items-center justify-between rounded-lg bg-[#151D29] px-2.5 py-1.5 text-left hover:text-cyan-300"
+                                className="flex w-full items-center justify-between rounded-lg bg-[#292931] px-2.5 py-1.5 text-left hover:text-violet-300"
                               >
                                 <span className="truncate">{target.label}</span>
                                 <span className="font-mono text-[10px] text-slate-400">{target.version}</span>

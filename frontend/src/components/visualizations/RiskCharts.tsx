@@ -4,10 +4,10 @@ import type { RiskCategoryBreakdown, RiskTrendPoint } from '../../lib/types'
 import { SurfaceCard } from '../ui/Primitives'
 
 const SEV_META: Array<{ key: Exclude<SeverityBucket, 'unknown'>; label: string; color: string; bg: string }> = [
-  { key: 'critical', label: 'Critical', color: '#F43F5E', bg: 'bg-rose-500' },
-  { key: 'high', label: 'High', color: '#F59E0B', bg: 'bg-amber-500' },
-  { key: 'medium', label: 'Medium', color: '#EAB308', bg: 'bg-yellow-500' },
-  { key: 'low', label: 'Low', color: '#3B82F6', bg: 'bg-blue-500' },
+  { key: 'critical', label: 'Critical', color: '#EF5350', bg: 'bg-rose-500' },
+  { key: 'high', label: 'High', color: '#F18C40', bg: 'bg-amber-500' },
+  { key: 'medium', label: 'Medium', color: '#F2B14B', bg: 'bg-yellow-500' },
+  { key: 'low', label: 'Low', color: '#528BFF', bg: 'bg-blue-500' },
 ]
 
 export function SeverityDistributionCard({
@@ -166,14 +166,14 @@ export function RiskTrendCard({
           </p>
         </div>
 
-        <div className="inline-flex rounded-lg border border-slate-400/15 bg-[#080B12] p-0.5 text-[11px]">
+        <div className="inline-flex rounded-lg border border-slate-400/15 bg-[#101014] p-0.5 text-[11px]">
           {([7, 30, 90] as const).map((d) => (
             <button
               key={d}
               type="button"
               onClick={() => onHorizonChange(d)}
               className={`rounded-md px-2.5 py-1 font-medium transition ${
-                horizon === d ? 'bg-cyan-500/20 text-cyan-200' : 'text-slate-400 hover:text-slate-200'
+                horizon === d ? 'bg-violet-500/20 text-violet-200' : 'text-slate-400 hover:text-slate-200'
               }`}
             >
               {d}d
@@ -185,7 +185,7 @@ export function RiskTrendCard({
       {inspected && (
         <div className="mt-3 flex flex-wrap items-center gap-4 text-xs">
           <span className="font-mono text-slate-300">{inspected.dateLabel}</span>
-          <span className="font-mono font-semibold text-cyan-300">Risk {inspected.riskScore}/100</span>
+          <span className="font-mono font-semibold text-violet-300">Risk {inspected.riskScore}/100</span>
           <span className="text-rose-300">{inspected.criticalCount} critical</span>
           <span className="text-amber-300">{inspected.highCount} high</span>
         </div>
@@ -195,8 +195,8 @@ export function RiskTrendCard({
         <svg viewBox={`0 0 ${width} ${height}`} className="h-44 w-full overflow-visible" role="img" aria-label="Risk trend chart">
           <defs>
             <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#22D3EE" stopOpacity="0.28" />
-              <stop offset="100%" stopColor="#6366F1" stopOpacity="0.01" />
+              <stop offset="0%" stopColor="#BA9AFF" stopOpacity="0.28" />
+              <stop offset="100%" stopColor="#528BFF" stopOpacity="0.01" />
             </linearGradient>
           </defs>
 
@@ -213,7 +213,7 @@ export function RiskTrendCard({
           })}
 
           {areaPath && <path d={areaPath} fill={`url(#${gradId})`} />}
-          {linePath && <path d={linePath} fill="none" stroke="#22D3EE" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />}
+          {linePath && <path d={linePath} fill="none" stroke="#BA9AFF" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />}
 
           {coords.map((p, idx) => (
             <g
@@ -227,8 +227,8 @@ export function RiskTrendCard({
                 cx={p.x}
                 cy={p.y}
                 r={activeIdx === idx ? 4.5 : 3}
-                fill={activeIdx === idx ? '#22D3EE' : '#101620'}
-                stroke="#22D3EE"
+                fill={activeIdx === idx ? '#BA9AFF' : '#23232A'}
+                stroke="#BA9AFF"
                 strokeWidth="2"
               />
               {(idx === 0 || idx === coords.length - 1 || idx === Math.floor(coords.length / 2)) && (
@@ -263,14 +263,14 @@ export function RiskCategoriesCard({ categories }: { categories: RiskCategoryBre
               ? 'from-rose-500 to-amber-500 text-rose-300'
               : cat.score >= 45
                 ? 'from-amber-500 to-yellow-400 text-amber-300'
-                : 'from-cyan-400 to-indigo-400 text-cyan-300'
+                : 'from-violet-400 to-blue-400 text-violet-300'
           const [gradFrom, gradTo, textTone] = tone.split(' ')
           return (
             <div
               key={cat.key}
               onMouseEnter={() => setHoveredKey(cat.key)}
               onMouseLeave={() => setHoveredKey(null)}
-              className="rounded-lg border border-transparent p-1.5 transition hover:border-slate-400/15 hover:bg-[#151D29]/70"
+              className="rounded-lg border border-transparent p-1.5 transition hover:border-slate-400/15 hover:bg-[#292931]/70"
             >
               <div className="flex items-center justify-between text-xs">
                 <span className="font-medium text-slate-200">{cat.label}</span>

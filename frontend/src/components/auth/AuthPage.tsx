@@ -5,8 +5,8 @@ import { BrandMark } from '../ui/Primitives'
 
 type AuthMode = 'login' | 'register'
 
-export function AuthPage({ onAuthenticated }: { onAuthenticated: (user: User) => void }) {
-  const [mode, setMode] = useState<AuthMode>('login')
+export function AuthPage({ onAuthenticated, initialMode = 'login', onBack }: { onAuthenticated: (user: User) => void; initialMode?: AuthMode; onBack?: () => void }) {
+  const [mode, setMode] = useState<AuthMode>(initialMode)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -22,6 +22,7 @@ export function AuthPage({ onAuthenticated }: { onAuthenticated: (user: User) =>
       if (mode === 'register') {
         await register(email, password)
         setMode('login')
+        window.location.hash = 'login'
         setPassword('')
         setNotice('Account created. Sign in to continue.')
       } else {
@@ -36,40 +37,32 @@ export function AuthPage({ onAuthenticated }: { onAuthenticated: (user: User) =>
 
   function switchMode(nextMode: AuthMode) {
     setMode(nextMode)
+    window.location.hash = nextMode
     setError('')
     setNotice('')
     setPassword('')
   }
 
   return (
-    <main className="scx-grid-bg relative flex min-h-screen items-center justify-center overflow-hidden bg-[#080B12] px-5 py-10">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-40 left-1/2 h-96 w-[44rem] -translate-x-1/2 rounded-full bg-cyan-500/10 blur-3xl"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -bottom-40 right-10 h-80 w-96 rounded-full bg-indigo-500/10 blur-3xl"
-      />
-
-      <div className="relative z-10 grid w-full max-w-4xl overflow-hidden rounded-2xl border border-slate-400/20 bg-[#101620] shadow-[0_24px_80px_-20px_rgba(0,0,0,0.85)] lg:grid-cols-[1.05fr_1fr]">
+    <main className="scx-app scx-grid-bg relative flex min-h-screen items-center justify-center overflow-hidden bg-[#101014] px-5 py-10">
+      <div className="relative z-10 grid w-full max-w-4xl overflow-hidden rounded-2xl border border-slate-400/20 bg-[#23232A] shadow-[0_24px_64px_-28px_rgba(0,0,0,0.5)] lg:grid-cols-[1.05fr_1fr]">
         <section className="scx-hero-glow hidden flex-col justify-between border-r border-slate-400/15 p-9 lg:flex">
           <div>
             <div className="flex items-center gap-3">
               <BrandMark size={40} />
               <div>
                 <p className="text-base font-semibold tracking-tight text-slate-100">SupplyChainX</p>
-                <p className="text-[11px] text-cyan-300/80">Supply Chain Risk Intelligence</p>
+                <p className="text-[11px] text-violet-300/80">Supply Chain Risk Intelligence</p>
               </div>
             </div>
-            <p className="mt-10 text-xs font-medium uppercase tracking-[0.2em] text-cyan-400">
+            <p className="mt-10 text-xs font-medium uppercase tracking-[0.2em] text-violet-400">
               Command Center Access
             </p>
             <h2 className="mt-3 text-2xl font-semibold leading-snug tracking-tight text-slate-100">
-              Zero-execution ingestion, CycloneDX SBOMs, and real-time CVE intelligence.
+              Inspect archives, CycloneDX SBOMs and finding history.
             </h2>
             <p className="mt-3 text-sm leading-6 text-slate-400">
-              Analyze archives in isolated worker sandboxes with Syft, OSV-Scanner, and Gitleaks without running repository code.
+              Review scanner evidence and scan coverage without executing uploaded repository code.
             </p>
           </div>
 
@@ -79,17 +72,18 @@ export function AuthPage({ onAuthenticated }: { onAuthenticated: (user: User) =>
               <span>Argon2id credentials &amp; HttpOnly session cookies</span>
             </div>
             <div className="flex items-center gap-2.5">
-              <Lock className="size-4 text-cyan-400" />
+              <Lock className="size-4 text-violet-400" />
               <span>Owner-scoped workspaces &amp; bounded ZIP extraction</span>
             </div>
             <div className="flex items-center gap-2.5">
-              <KeyRound className="size-4 text-indigo-400" />
-              <span>Pinned Syft, OSV-Scanner &amp; redacted Gitleaks stages</span>
+              <KeyRound className="size-4 text-blue-400" />
+              <span>Scanner stage status and retained evidence</span>
             </div>
           </div>
         </section>
 
         <section className="p-7 sm:p-9">
+          {onBack && <button type="button" className="mb-5 text-xs font-medium text-violet-300 hover:text-violet-200" onClick={onBack}>← Back to overview</button>}
           <div className="flex items-center gap-3 lg:hidden">
             <BrandMark size={36} />
             <div>
@@ -98,7 +92,7 @@ export function AuthPage({ onAuthenticated }: { onAuthenticated: (user: User) =>
             </div>
           </div>
 
-          <p className="mt-6 text-xs font-medium uppercase tracking-[0.18em] text-cyan-400 lg:mt-0">
+          <p className="mt-6 text-xs font-medium uppercase tracking-[0.18em] text-violet-400 lg:mt-0">
             Secure workspace
           </p>
           <h1 className="mt-2 text-2xl font-semibold tracking-tight text-slate-100">
@@ -117,7 +111,7 @@ export function AuthPage({ onAuthenticated }: { onAuthenticated: (user: User) =>
               </label>
               <input
                 autoComplete="email"
-                className="h-11 w-full rounded-lg border border-slate-400/20 bg-[#080B12] px-3.5 text-sm text-slate-100 outline-none transition placeholder:text-slate-500 focus:border-cyan-400/70 focus:ring-2 focus:ring-cyan-500/20"
+                className="h-11 w-full rounded-lg border border-slate-400/20 bg-[#101014] px-3.5 text-sm text-slate-100 outline-none transition placeholder:text-slate-500 focus:border-violet-400/70 focus:ring-2 focus:ring-violet-500/20"
                 id="email"
                 maxLength={320}
                 onChange={(event) => setEmail(event.target.value)}
@@ -133,7 +127,7 @@ export function AuthPage({ onAuthenticated }: { onAuthenticated: (user: User) =>
               </label>
               <input
                 autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                className="h-11 w-full rounded-lg border border-slate-400/20 bg-[#080B12] px-3.5 text-sm text-slate-100 outline-none transition placeholder:text-slate-500 focus:border-cyan-400/70 focus:ring-2 focus:ring-cyan-500/20"
+                className="h-11 w-full rounded-lg border border-slate-400/20 bg-[#101014] px-3.5 text-sm text-slate-100 outline-none transition placeholder:text-slate-500 focus:border-violet-400/70 focus:ring-2 focus:ring-violet-500/20"
                 id="password"
                 maxLength={128}
                 minLength={mode === 'register' ? 12 : 1}
@@ -166,7 +160,7 @@ export function AuthPage({ onAuthenticated }: { onAuthenticated: (user: User) =>
             )}
 
             <button
-              className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-cyan-500 to-indigo-500 px-4 text-sm font-semibold text-slate-950 shadow-lg shadow-cyan-500/15 transition hover:brightness-110 disabled:cursor-wait disabled:opacity-60"
+              className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#7122EB] px-4 text-sm font-semibold text-white transition hover:bg-[#570BC9] disabled:cursor-wait disabled:opacity-60"
               disabled={busy}
             >
               <span>{busy ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Create account'}</span>
@@ -177,7 +171,7 @@ export function AuthPage({ onAuthenticated }: { onAuthenticated: (user: User) =>
           <p className="mt-6 text-center text-xs text-slate-400">
             {mode === 'login' ? 'New to SupplyChainX?' : 'Already have an account?'}{' '}
             <button
-              className="font-semibold text-cyan-400 transition hover:text-cyan-300"
+              className="font-semibold text-violet-400 transition hover:text-violet-300"
               disabled={busy}
               onClick={() => switchMode(mode === 'login' ? 'register' : 'login')}
               type="button"

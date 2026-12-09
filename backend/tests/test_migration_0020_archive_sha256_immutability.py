@@ -179,7 +179,7 @@ def test_runtime_can_create_upload_with_digest_and_downgrade_is_guarded():
         with owner.connect() as connection:
             assert connection.scalar(text("SELECT count(*) FROM repository_uploads WHERE id=:id"),
                                      {"id": upload_id}) == 1
-            assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0020_archive_sha256"
+            assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0021_lifecycle_persistence"
         assert project_id is not None
     finally:
         runtime.dispose()
@@ -194,7 +194,7 @@ def test_empty_downgrade_and_reupgrade_are_safe():
             assert connection.scalar(text("SELECT to_regclass('repository_uploads') IS NULL"))
         alembic("upgrade", "head")
         with owner.connect() as connection:
-            assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0020_archive_sha256"
+            assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0021_lifecycle_persistence"
             triggers = connection.scalar(text("""
                 SELECT count(*) FROM pg_trigger
                 WHERE tgname='trg_upload_archive_sha256_immutable' AND NOT tgisinternal

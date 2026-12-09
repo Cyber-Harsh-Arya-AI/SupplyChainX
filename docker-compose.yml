@@ -145,8 +145,12 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-    healthcheck:
-      disable: true
+    healthcheck: !override
+      test: ["CMD", "python", "-m", "app.workers.healthcheck", "worker"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
     mem_limit: 768m
     cpus: 1.0
     restart: unless-stopped
@@ -176,8 +180,12 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-    healthcheck:
-      disable: true
+    healthcheck: !override
+      test: ["CMD", "python", "-m", "app.workers.healthcheck", "reconciler"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
     mem_limit: 160m
     cpus: 0.35
     restart: unless-stopped

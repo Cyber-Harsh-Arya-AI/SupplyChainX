@@ -6,7 +6,7 @@ import type { PriorityFinding, RiskSummary } from '../../lib/api'
 import type { ProjectSummary } from '../../lib/types'
 import { RiskIntelligencePage } from './RiskIntelligencePage'
 
-const api = vi.hoisted(() => ({ getRiskSummary: vi.fn(), listPriorityFindings: vi.fn(), listProjectJobs: vi.fn(), listUploadScans: vi.fn() }))
+const api = vi.hoisted(() => ({ getRiskSummary: vi.fn(), listPriorityFindings: vi.fn(), listProjectJobs: vi.fn(), listUploadScans: vi.fn(), listLifecycleCases: vi.fn(), listLifecycleEvaluations: vi.fn() }))
 vi.mock('../../lib/api', async (load) => ({ ...(await load<typeof import('../../lib/api')>()), ...api }))
 
 let container: HTMLDivElement
@@ -60,6 +60,8 @@ beforeEach(() => {
   api.listPriorityFindings.mockReset().mockResolvedValue(page([item()]))
   api.listProjectJobs.mockReset().mockResolvedValue([])
   api.listUploadScans.mockReset().mockResolvedValue({ items: [], limit: 100, offset: 0 })
+  api.listLifecycleCases.mockReset().mockResolvedValue({ items: [], total: 0, limit: 10, offset: 0, project_id: 1, scope_id: null, scope_generation: null, scope_retired: null, selection_mode: 'no_active_scope', evaluated_through_sequence: 0, latest_sequence_number: 0, up_to_date: true })
+  api.listLifecycleEvaluations.mockReset().mockResolvedValue({ items: [], total: 0, limit: 10, offset: 0, project_id: 1 })
 })
 afterEach(async () => { await act(async () => root.unmount()); container.remove() })
 
@@ -212,7 +214,7 @@ describe('backend-driven Risk Intelligence', () => {
     await render()
     expect(container.textContent).toContain('Unable to load triage summary')
     expect(container.textContent).not.toContain('No findings were observed')
-    await act(async () => { Array.from(container.querySelectorAll('button')).find((button) => button.textContent?.includes('Retry'))?.click(); await new Promise((resolve) => setTimeout(resolve, 0)) })
+    await act(async () => { container.querySelector<HTMLButtonElement>('[aria-label="Retry triage summary"]')?.click(); await new Promise((resolve) => setTimeout(resolve, 0)) })
     expect(container.textContent).toContain('Priority findings')
   })
 
@@ -220,5 +222,11 @@ describe('backend-driven Risk Intelligence', () => {
     await render({ demo: true })
     expect(container.textContent).toContain('Backend triage is unavailable in demo mode')
     expect(api.getRiskSummary).not.toHaveBeenCalled()
+  })
+
+  it('opens the selected finding case lifecycle history from the priority findings row', async () => {
+    await render()
+    await act(async () => { container.querySelector<HTMLButtonElement>('[aria-label="View lifecycle history for case case-123456789012"]')?.click(); await new Promise((resolve) => setTimeout(resolve, 0)) })
+    expect(api.listLifecycleEvaluations).toHaveBeenLastCalledWith(1, expect.objectContaining({ case_id: 'case-123456789012' }), expect.any(AbortSignal))
   })
 })

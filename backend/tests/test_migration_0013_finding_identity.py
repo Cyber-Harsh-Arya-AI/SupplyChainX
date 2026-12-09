@@ -121,7 +121,7 @@ def test_identity_migration_backfill_downgrade_and_upgrade_again():
             table_names = set(inspect(connection).get_table_names())
             assert "canonical_finding_cases" in table_names
             assert "finding_observations" in table_names
-            assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0020_archive_sha256"
+            assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0021_lifecycle_persistence"
 
         second_upgrade = alembic("upgrade", "head")
         assert "cases_created=3, observations_linked=6" not in second_upgrade

@@ -102,7 +102,7 @@ export function IntegrationsPage({
   return (
     <div className="scx-animate-in space-y-6">
       <div>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-cyan-400">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-violet-400">
           Ecosystem &amp; Scanners
         </p>
         <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-50">Integrations</h1>
@@ -117,13 +117,13 @@ export function IntegrationsPage({
           return (
             <SurfaceCard key={item.name} className="p-5">
               <div className="flex items-start justify-between gap-3">
-                <div className="rounded-xl border border-slate-400/15 bg-[#151D29] p-2.5 text-cyan-300">
+                <div className="rounded-xl border border-slate-400/15 bg-[#292931] p-2.5 text-violet-300">
                   <Icon className="size-4" />
                 </div>
                 <StatusBadge status={item.status} />
               </div>
               <h2 className="mt-4 text-sm font-semibold text-slate-100">{item.name}</h2>
-              <p className="mt-0.5 text-[11px] font-medium text-cyan-400/90">{item.category}</p>
+              <p className="mt-0.5 text-[11px] font-medium text-violet-400/90">{item.category}</p>
               <p className="mt-2 text-xs leading-5 text-slate-400">{item.detail}</p>
             </SurfaceCard>
           )

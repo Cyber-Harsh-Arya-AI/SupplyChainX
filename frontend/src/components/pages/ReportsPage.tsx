@@ -51,7 +51,7 @@ export function ReportsPage({
     <div className="scx-animate-in space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-cyan-400">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-violet-400">
             Compliance &amp; Executive Artifacts
           </p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-50">Reports</h1>
@@ -64,14 +64,14 @@ export function ReportsPage({
           <button
             type="button"
             onClick={downloadJsonReport}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-500/20 px-3 py-2 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/30"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-violet-500/20 px-3 py-2 text-xs font-semibold text-violet-200 hover:bg-violet-500/30"
           >
             <Download className="size-3.5" /> Export JSON
           </button>
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-400/20 bg-[#151D29] px-3 py-2 text-xs font-medium text-slate-200 hover:border-cyan-400/40"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-400/20 bg-[#292931] px-3 py-2 text-xs font-medium text-slate-200 hover:border-violet-400/40"
           >
             <Printer className="size-3.5" /> Print / PDF
           </button>
@@ -100,8 +100,8 @@ export function ReportsPage({
             onClick={() => setReportKind(key)}
             className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-medium transition ${
               reportKind === key
-                ? 'border-cyan-400/40 bg-cyan-500/15 text-cyan-200'
-                : 'border-slate-400/15 bg-[#101620] text-slate-300 hover:border-slate-400/35'
+                ? 'border-violet-400/40 bg-violet-500/15 text-violet-200'
+                : 'border-slate-400/15 bg-[#23232A] text-slate-300 hover:border-slate-400/35'
             }`}
           >
             <FileBarChart2 className="size-3.5" /> {label}
@@ -119,14 +119,14 @@ export function ReportsPage({
               Generated {new Date(reportPayload.generatedAt).toLocaleString()} · {reportPayload.dataMode}
             </p>
           </div>
-          <span className="rounded-full border border-slate-400/20 bg-[#151D29] px-3 py-1 text-xs text-slate-300">
+          <span className="rounded-full border border-slate-400/20 bg-[#292931] px-3 py-1 text-xs text-slate-300">
             {summaries.length} Project(s)
           </span>
         </div>
 
         <div className="mt-5 space-y-4">
           {summaries.map((s) => (
-            <div key={s.project.id} className="rounded-xl border border-slate-400/12 bg-[#151D29] p-4">
+            <div key={s.project.id} className="rounded-xl border border-slate-400/12 bg-[#292931] p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h3 className="text-sm font-semibold text-slate-100">{s.project.name}</h3>
@@ -151,7 +151,7 @@ export function ReportsPage({
               )}
 
               {reportKind === 'sbom' && s.sbomMetadata && (
-                <p className="mt-2 font-mono text-[11px] text-cyan-300">
+                <p className="mt-2 font-mono text-[11px] text-violet-300">
                   Syft {s.sbomMetadata.scanner_version} · {s.sbomMetadata.format} · SHA-256 {s.sbomMetadata.sha256}
                 </p>
               )}

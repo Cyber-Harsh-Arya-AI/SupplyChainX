@@ -123,23 +123,23 @@ export function ScanJobsPage({
     <div className="scx-animate-in space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-cyan-400">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-violet-400">
             Queue &amp; Worker Telemetry
           </p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-50">
             Scan Jobs &amp; Pipeline
           </h1>
           <p className="mt-1 text-xs text-slate-400">
-            Real-time Redis/RQ ingestion and PostgreSQL-fenced scanner stage executions.
+            Queue-backed ingestion and tracked scanner stage execution.
           </p>
         </div>
 
         <button
           type="button"
           onClick={onRefresh}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-400/20 bg-[#151D29] px-3 py-2 text-xs font-medium text-slate-200 hover:border-cyan-400/40"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-400/20 bg-[#292931] px-3 py-2 text-xs font-medium text-slate-200 hover:border-violet-400/40"
         >
-          <RefreshCw className={`size-3.5 ${hasActiveWork ? 'animate-spin text-cyan-300' : ''}`} />
+          <RefreshCw className={`size-3.5 ${hasActiveWork ? 'animate-spin text-violet-300' : ''}`} />
           <span>{hasActiveWork ? 'Polling active jobs…' : 'Refresh status'}</span>
         </button>
       </div>
@@ -149,7 +149,7 @@ export function ScanJobsPage({
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <SurfaceCard className="p-4">
           <p className="text-xs text-slate-400">Running</p>
-          <p className="mt-1 font-mono text-2xl font-bold text-cyan-300">{historyState.state === 'success' ? counts.running : '—'}</p>
+          <p className="mt-1 font-mono text-2xl font-bold text-violet-300">{historyState.state === 'success' ? counts.running : '—'}</p>
         </SurfaceCard>
         <SurfaceCard className="p-4">
           <p className="text-xs text-slate-400">Completed / Partial</p>
@@ -183,8 +183,8 @@ export function ScanJobsPage({
                     : failed
                       ? 'border-rose-500/35 bg-rose-500/10'
                       : st.status === 'running'
-                        ? 'border-cyan-400/40 bg-cyan-500/10'
-                        : 'border-slate-400/12 bg-[#151D29]'
+                        ? 'border-violet-400/40 bg-violet-500/10'
+                        : 'border-slate-400/12 bg-[#292931]'
                 }`}
               >
                 <div className="flex items-center justify-between">
@@ -207,7 +207,7 @@ export function ScanJobsPage({
 
       {/* Jobs Table */}
       <SurfaceCard className="overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-400/12 bg-[#151D29]/70 px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-400/12 bg-[#292931]/70 px-4 py-3">
           <div className="flex flex-wrap gap-1.5 text-xs">
             {(['all', 'running', 'completed', 'failed', 'queued'] as const).map((f) => (
               <button
@@ -216,7 +216,7 @@ export function ScanJobsPage({
                 onClick={() => setStatusFilter(f)}
                 className={`rounded-lg px-3 py-1.5 font-medium capitalize transition ${
                   statusFilter === f
-                    ? 'bg-cyan-500/20 text-cyan-200'
+                    ? 'bg-violet-500/20 text-violet-200'
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
@@ -240,7 +240,7 @@ export function ScanJobsPage({
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-slate-400/12 bg-[#151D29] text-[10px] uppercase tracking-wider text-slate-400">
+              <thead className="border-b border-slate-400/12 bg-[#292931] text-[10px] uppercase tracking-wider text-slate-400">
                 <tr>
                   <th className="px-4 py-3">ID</th>
                   <th className="px-4 py-3">Pipeline</th>
@@ -256,7 +256,7 @@ export function ScanJobsPage({
                   <tr
                     key={`${item.kind}-${item.id}`}
                     onClick={() => setSelectedItem(item)}
-                    className="cursor-pointer transition hover:bg-[#151D29]/70"
+                    className="cursor-pointer transition hover:bg-[#292931]/70"
                   >
                     <td className="px-4 py-3 font-mono text-slate-300">{item.id.slice(0, 12)}</td>
                     <td className="px-4 py-3 capitalize text-slate-300">{item.kind}</td>
@@ -275,7 +275,7 @@ export function ScanJobsPage({
                         <button
                           type="button"
                           onClick={() => onOpenFindings(item.scan!.id)}
-                          className="rounded-lg bg-cyan-500/15 px-2.5 py-1 text-[11px] font-semibold text-cyan-200 hover:bg-cyan-500/25"
+                          className="rounded-lg bg-violet-500/15 px-2.5 py-1 text-[11px] font-semibold text-violet-200 hover:bg-violet-500/25"
                         >
                           View Results
                         </button>
@@ -283,7 +283,7 @@ export function ScanJobsPage({
                         <button
                           type="button"
                           onClick={() => void onTriggerScan(item.job!.upload_id)}
-                          className="inline-flex items-center gap-1 rounded-lg bg-cyan-500 px-2.5 py-1 text-[11px] font-semibold text-slate-950"
+                          className="inline-flex items-center gap-1 rounded-lg bg-violet-500 px-2.5 py-1 text-[11px] font-semibold text-slate-950"
                         >
                           <Play className="size-3 fill-current" /> Scan
                         </button>
@@ -307,7 +307,7 @@ export function ScanJobsPage({
       >
         {selectedItem && (
           <div className="space-y-4 text-xs">
-            <div className="flex items-center justify-between rounded-xl border border-slate-400/12 bg-[#151D29] p-4">
+            <div className="flex items-center justify-between rounded-xl border border-slate-400/12 bg-[#292931] p-4">
               <div>
                 <p className="text-[10px] uppercase text-slate-400">Status</p>
                 <div className="mt-1">
@@ -333,7 +333,7 @@ export function ScanJobsPage({
               <div className="space-y-2">
                 <p className="font-semibold text-slate-200">Scanner Stages</p>
                 {selectedItem.scan.stages.map((st) => (
-                  <div key={st.id} className="rounded-xl border border-slate-400/12 bg-[#151D29] p-3">
+                  <div key={st.id} className="rounded-xl border border-slate-400/12 bg-[#292931] p-3">
                     <div className="flex items-center justify-between">
                       <span className="font-semibold capitalize text-slate-100">
                         {st.stage_name} ({st.scanner_name} {st.scanner_version || ''})

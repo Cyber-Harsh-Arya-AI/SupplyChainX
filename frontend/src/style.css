@@ -1,18 +1,54 @@
 @import "tailwindcss";
 
+@theme {
+  --color-slate-50: #f9f8fb;
+  --color-slate-100: #f5f4f8;
+  --color-slate-200: #e5e3eb;
+  --color-slate-300: #d3d1dc;
+  --color-slate-400: #bbb9c8;
+  --color-slate-500: #9693a6;
+  --color-slate-600: #777483;
+  --color-slate-700: #53515e;
+  --color-slate-800: #393941;
+  --color-slate-900: #23232a;
+  --color-slate-950: #101014;
+  --color-violet-100: #eee6ff;
+  --color-violet-200: #d9c6ff;
+  --color-violet-300: #ba9aff;
+  --color-violet-400: #9560f5;
+  --color-violet-500: #7122eb;
+  --color-violet-600: #570bc9;
+  --color-blue-300: #a1c0ff;
+  --color-blue-400: #78a4ff;
+  --color-blue-500: #528bff;
+  --color-emerald-300: #96eec0;
+  --color-emerald-400: #55df99;
+  --color-emerald-500: #33ad71;
+  --color-amber-300: #f7b985;
+  --color-amber-400: #f18c40;
+  --color-amber-500: #d5752d;
+  --color-rose-300: #ffa5a3;
+  --color-rose-400: #f47875;
+  --color-rose-500: #ef5350;
+}
+
 :root {
-  --scx-bg: #080b12;
-  --scx-surface: #101620;
-  --scx-elevated: #151d29;
-  --scx-border: rgba(148, 163, 184, 0.14);
-  --scx-border-strong: rgba(148, 163, 184, 0.24);
-  --scx-cyan: #22d3ee;
-  --scx-indigo: #818cf8;
-  --scx-critical: #f43f5e;
-  --scx-high: #f59e0b;
-  --scx-medium: #eab308;
-  --scx-low: #3b82f6;
-  --scx-healthy: #10b981;
+  --scx-bg: #101014;
+  --scx-surface: #23232a;
+  --scx-elevated: #292931;
+  --scx-border: #393941;
+  --scx-border-strong: #53535e;
+  --scx-primary: #7122eb;
+  --scx-primary-deep: #570bc9;
+  --scx-secondary: #528bff;
+  --scx-lavender: #ba9aff;
+  --scx-text: #f5f4f8;
+  --scx-text-muted: #bbb9c8;
+  --scx-critical: #ef5350;
+  --scx-high: #f18c40;
+  --scx-medium: #f2b14b;
+  --scx-low: #528bff;
+  --scx-healthy: #55df99;
   color-scheme: dark;
   font-family: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   font-synthesis: none;
@@ -29,7 +65,7 @@ body {
   min-width: 320px;
   margin: 0;
   background-color: var(--scx-bg);
-  color: #f1f5f9;
+  color: #f5f4f8;
 }
 
 button:disabled {
@@ -37,19 +73,17 @@ button:disabled {
   opacity: 0.6;
 }
 
-/* Subtle enterprise command-center grid */
+/* Quiet workspace texture; landing page styles are scoped separately. */
 .scx-grid-bg {
   background-image:
-    linear-gradient(to right, rgba(148, 163, 184, 0.04) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
-  background-size: 36px 36px;
+    linear-gradient(to right, rgba(185, 155, 246, 0.018) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(185, 155, 246, 0.018) 1px, transparent 1px);
+  background-size: 44px 44px;
 }
 
 .scx-hero-glow {
   background:
-    radial-gradient(ellipse 75% 60% at 85% 0%, rgba(34, 211, 238, 0.12), transparent 65%),
-    radial-gradient(ellipse 60% 55% at 15% 100%, rgba(99, 102, 241, 0.10), transparent 65%),
-    linear-gradient(180deg, rgba(21, 29, 41, 0.92) 0%, rgba(16, 22, 32, 0.96) 100%);
+    linear-gradient(150deg, #292532, #23232a 75%);
 }
 
 /* Custom sleek dark scrollbar */

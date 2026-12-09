@@ -103,7 +103,7 @@ export function Sidebar({
   const initials = user.email.slice(0, 2).toUpperCase()
 
   const content = (
-    <div className="flex h-full flex-col bg-[#0C111B] text-slate-200">
+    <div className="flex h-full flex-col bg-[#1B1B21] text-slate-200">
       <div className={`flex h-16 items-center border-b border-slate-400/12 ${collapsed ? 'justify-center px-2' : 'justify-between px-4'}`}>
         <button
           type="button"
@@ -117,7 +117,7 @@ export function Sidebar({
           {!collapsed && (
             <div className="min-w-0">
               <p className="text-sm font-semibold tracking-tight text-slate-100">SupplyChainX</p>
-              <p className="text-[10px] font-medium uppercase tracking-[0.14em] text-cyan-400/90">Risk Command</p>
+              <p className="text-[10px] font-medium uppercase tracking-[0.14em] text-violet-400/90">Risk Command</p>
             </div>
           )}
         </button>
@@ -126,7 +126,7 @@ export function Sidebar({
           type="button"
           onClick={onToggleCollapse}
           aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          className="hidden rounded-lg border border-slate-400/15 bg-[#151D29] p-1 text-slate-400 transition hover:border-cyan-400/35 hover:text-slate-100 lg:inline-flex"
+          className="hidden rounded-lg border border-slate-400/15 bg-[#292931] p-1 text-slate-400 transition hover:border-violet-400/35 hover:text-slate-100 lg:inline-flex"
         >
           {collapsed ? <ChevronRight className="size-4" /> : <ChevronLeft className="size-4" />}
         </button>
@@ -150,7 +150,7 @@ export function Sidebar({
             id="sidebar-workspace-mode"
             value={demoOverride}
             onChange={(e) => onDemoOverrideChange(e.target.value as 'auto' | 'demo' | 'live')}
-            className="mt-1.5 h-8 w-full rounded-lg border border-slate-400/15 bg-[#101620] px-2.5 text-xs text-slate-200 outline-none focus:border-cyan-400/50"
+            className="mt-1.5 h-8 w-full rounded-lg border border-slate-400/15 bg-[#23232A] px-2.5 text-xs text-slate-200 outline-none focus:border-violet-400/50"
           >
             <option value="auto">Auto ({isDemoActive ? 'Demo Fallback' : 'Live Backend'})</option>
             <option value="live">Live Backend Only</option>
@@ -184,13 +184,13 @@ export function Sidebar({
                       }}
                       className={`group flex items-center gap-3 rounded-lg px-2.5 py-2 text-xs font-medium transition ${
                         active
-                          ? 'border border-cyan-400/25 bg-gradient-to-r from-cyan-500/15 to-indigo-500/10 text-cyan-200 shadow-xs'
-                          : 'border border-transparent text-slate-400 hover:bg-[#151D29]/80 hover:text-slate-100'
+                          ? 'border border-violet-400/25 bg-gradient-to-r from-violet-500/15 to-blue-500/10 text-violet-200 shadow-xs'
+                          : 'border border-transparent text-slate-400 hover:bg-[#292931]/80 hover:text-slate-100'
                       } ${collapsed ? 'justify-center' : ''}`}
                     >
                       <Icon
                         className={`size-4 shrink-0 transition ${
-                          active ? 'text-cyan-300' : 'text-slate-400 group-hover:text-slate-200'
+                          active ? 'text-violet-300' : 'text-slate-400 group-hover:text-slate-200'
                         }`}
                       />
                       {!collapsed && <span className="min-w-0 flex-1 truncate">{item.label}</span>}
@@ -200,7 +200,7 @@ export function Sidebar({
                             item.badgeTone === 'critical'
                               ? 'bg-rose-500/20 text-rose-300'
                               : item.badgeTone === 'cyan'
-                                ? 'bg-cyan-500/20 text-cyan-300'
+                                ? 'bg-violet-500/20 text-violet-300'
                                 : 'bg-slate-700/60 text-slate-300'
                           }`}
                         >
@@ -218,7 +218,7 @@ export function Sidebar({
 
       <div className="border-t border-slate-400/12 p-3">
         {!collapsed && (
-          <div className="mb-2.5 flex items-center justify-between rounded-lg border border-slate-400/12 bg-[#101620] px-2.5 py-2 text-[11px]">
+          <div className="mb-2.5 flex items-center justify-between rounded-lg border border-slate-400/12 bg-[#23232A] px-2.5 py-2 text-[11px]">
             <span className="flex items-center gap-2 text-slate-400">
               <span
                 aria-hidden="true"
@@ -238,8 +238,8 @@ export function Sidebar({
           </div>
         )}
 
-        <div className={`flex items-center gap-2.5 rounded-lg border border-slate-400/12 bg-[#101620] p-2 ${collapsed ? 'justify-center' : ''}`}>
-          <div className="grid size-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-cyan-500/25 to-indigo-500/25 text-xs font-semibold text-cyan-200">
+        <div className={`flex items-center gap-2.5 rounded-lg border border-slate-400/12 bg-[#23232A] p-2 ${collapsed ? 'justify-center' : ''}`}>
+          <div className="grid size-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-violet-500/25 to-blue-500/25 text-xs font-semibold text-violet-200">
             {initials}
           </div>
           {!collapsed && (

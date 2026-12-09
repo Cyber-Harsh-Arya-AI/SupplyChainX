@@ -4,7 +4,7 @@
 
 **Secure your software supply chain. Detect vulnerabilities. Understand risk.**
 
-SupplyChainX is a security-focused software supply chain intelligence platform designed to help developers and security teams inspect software repositories, generate Software Bills of Materials (SBOMs), identify vulnerabilities, detect exposed secrets, and analyze security risks through a centralized dashboard.
+SupplyChainX is a security-focused software supply chain intelligence platform for repository ingestion, SBOM generation, vulnerability and secret detection, and coverage-aware finding history. The React landing page leads to an authenticated, owner-scoped workspace.
 
 It combines automated security scanning, dependency intelligence, secure repository ingestion, historical scan tracking, and structured security findings in one self-hosted platform.
 
@@ -211,7 +211,7 @@ Lifecycle classifications are designed to distinguish newly observed, persistent
 
 Absence is not automatically interpreted as resolution: the evaluator must consider scan eligibility, identity, ordering, and scanner-stage coverage.
 
-**Note:** Lifecycle persistence is part of the current development implementation. Full lifecycle API and frontend integration remain separate development work.
+Lifecycle evaluations are persisted by migration `0021_lifecycle_persistence` and available through owner-scoped read-only endpoints at `/api/v1/projects/{project_id}/lifecycle/evaluations` and `/api/v1/projects/{project_id}/lifecycle/cases`. The Risk Intelligence dashboard displays classifications and coverage evidence. `NOT_OBSERVED` is non-terminal, failed or incompatible evidence cannot establish absence, and current metadata does not prove exhaustive per-file coverage. See [architecture documentation](docs/architecture.md#finding-lifecycle-evaluations).
 
 ---
 
@@ -301,7 +301,7 @@ docker compose config --quiet
 docker compose up --build -d
 ```
 
-The Compose configuration runs database migrations through a separate one-shot migration service before starting the API.
+The Compose configuration runs database migrations through a separate one-shot migration service before starting the API. The API, worker and reconciler use restricted runtime database credentials. Back up and verify PostgreSQL recovery before upgrading to migration `0021_lifecycle_persistence`; review lifecycle watermarks and service health after upgrade. Do not edit immutable lifecycle evaluation records.
 
 ### 5. Access the application
 
@@ -375,7 +375,7 @@ API documentation is available at `/docs` when the application is running.
 | 3 | SBOM generation and dependency scanning | Implemented |
 | 4 | Gitleaks, Semgrep and Trivy integration | Implemented |
 | 5 | Finding identity, scopes and intelligence | In progress |
-| 5.3 | Lifecycle evaluation and persistence | In progress |
+| 5.3 | Lifecycle policy, persistence, API and frontend | Implemented; real-scanner validation pending |
 | 6 | Evidence-grounded remediation and CI security gate | Planned |
 | 7 | Advanced reporting and audit logs | Planned |
 | 8 | Additional testing and production hardening | Ongoing |
@@ -383,6 +383,8 @@ API documentation is available at `/docs` when the application is running.
 ---
 
 ## Current Limitations
+
+The landing page sample scan, history and Demo Telemetry Preview are synthetic and labelled. A live scanner scan is not represented by those views. Real scanner validation remains gated on network-egress policy acceptance.
 
 SupplyChainX is actively developed and is not yet presented as a production-certified security product.
 

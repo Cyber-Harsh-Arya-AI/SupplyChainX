@@ -125,7 +125,7 @@ export function SbomExplorerPage({
         accessorKey: 'ecosystem',
         header: 'Ecosystem',
         cell: ({ row }) => (
-          <span className="rounded bg-slate-800 px-2 py-0.5 font-mono text-[11px] text-cyan-300">
+          <span className="rounded bg-slate-800 px-2 py-0.5 font-mono text-[11px] text-violet-300">
             {row.original.ecosystem}
           </span>
         ),
@@ -198,7 +198,7 @@ export function SbomExplorerPage({
     <div className="scx-animate-in space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-cyan-400">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-violet-400">
             CycloneDX Inventory
           </p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-50">
@@ -219,7 +219,7 @@ export function SbomExplorerPage({
                 setUploadedName('')
                 onSelectProject(Number(e.target.value))
               }}
-              className="h-9 rounded-lg border border-slate-400/20 bg-[#101620] px-3 text-xs text-slate-100 outline-none focus:border-cyan-400/60"
+              className="h-9 rounded-lg border border-slate-400/20 bg-[#23232A] px-3 text-xs text-slate-100 outline-none focus:border-violet-400/60"
             >
               {summaries.map((s) => (
                 <option key={s.project.id} value={s.project.id}>
@@ -229,8 +229,8 @@ export function SbomExplorerPage({
             </select>
           )}
 
-          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-400/20 bg-[#151D29] px-3 py-2 text-xs font-medium text-slate-200 hover:border-cyan-400/40">
-            <Upload className="size-3.5 text-cyan-300" />
+          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-400/20 bg-[#292931] px-3 py-2 text-xs font-medium text-slate-200 hover:border-violet-400/40">
+            <Upload className="size-3.5 text-violet-300" />
             <span>Preview CycloneDX JSON</span>
             <input
               type="file"
@@ -247,7 +247,7 @@ export function SbomExplorerPage({
             <a
               href={`/api/v1/scans/${activeSummary.latestScan.id}/sbom/content`}
               download={`supplychainx-${activeSummary.project.name}.cdx.json`}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-500/20 px-3 py-2 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/30"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-violet-500/20 px-3 py-2 text-xs font-semibold text-violet-200 hover:bg-violet-500/30"
             >
               <Download className="size-3.5" /> Download CycloneDX
             </a>
@@ -267,11 +267,11 @@ export function SbomExplorerPage({
         </SurfaceCard>
         <SurfaceCard className="p-4">
           <p className="text-[11px] text-slate-400">Direct Dependencies</p>
-          <p className="mt-1 font-mono text-2xl font-bold text-cyan-300">{sbomAvailable ? stats.direct : '—'}</p>
+          <p className="mt-1 font-mono text-2xl font-bold text-violet-300">{sbomAvailable ? stats.direct : '—'}</p>
         </SurfaceCard>
         <SurfaceCard className="p-4">
           <p className="text-[11px] text-slate-400">Transitive Dependencies</p>
-          <p className="mt-1 font-mono text-2xl font-bold text-indigo-300">{sbomAvailable ? stats.transitive : '—'}</p>
+          <p className="mt-1 font-mono text-2xl font-bold text-blue-300">{sbomAvailable ? stats.transitive : '—'}</p>
         </SurfaceCard>
         <SurfaceCard className="p-4">
           <p className="text-[11px] text-slate-400">Vulnerable Packages</p>
@@ -281,7 +281,7 @@ export function SbomExplorerPage({
           <p className="text-[11px] text-slate-400">SBOM Status</p>
           <div className="mt-2">
             {uploadedName ? (
-              <span className="font-mono text-xs text-cyan-300">{uploadedName}</span>
+              <span className="font-mono text-xs text-violet-300">{uploadedName}</span>
             ) : activeSummary?.sbomMetadata ? (
               <StatusBadge status="completed" />
             ) : (
@@ -306,10 +306,10 @@ export function SbomExplorerPage({
             {stats.topLicenses.map(([lic, count]) => (
               <span
                 key={lic}
-                className="inline-flex items-center gap-2 rounded-lg border border-slate-400/15 bg-[#151D29] px-3 py-1.5 text-xs"
+                className="inline-flex items-center gap-2 rounded-lg border border-slate-400/15 bg-[#292931] px-3 py-1.5 text-xs"
               >
                 <span className="font-medium text-slate-200">{lic}</span>
-                <span className="font-mono text-[11px] text-cyan-300">{count}</span>
+                <span className="font-mono text-[11px] text-violet-300">{count}</span>
               </span>
             ))}
           </div>
@@ -318,7 +318,7 @@ export function SbomExplorerPage({
 
       {/* Search & Filters */}
       <SurfaceCard className="overflow-hidden">
-        <div className="flex flex-wrap items-center gap-3 border-b border-slate-400/12 bg-[#151D29]/70 p-4">
+        <div className="flex flex-wrap items-center gap-3 border-b border-slate-400/12 bg-[#292931]/70 p-4">
           <div className="relative min-w-52 flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-slate-500" />
             <input
@@ -327,7 +327,7 @@ export function SbomExplorerPage({
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search component, version, or license…"
               aria-label="Search SBOM components"
-              className="h-9 w-full rounded-lg border border-slate-400/15 bg-[#080B12] pl-9 pr-3 text-xs text-slate-100 outline-none focus:border-cyan-400/50"
+              className="h-9 w-full rounded-lg border border-slate-400/15 bg-[#101014] pl-9 pr-3 text-xs text-slate-100 outline-none focus:border-violet-400/50"
             />
           </div>
 
@@ -335,7 +335,7 @@ export function SbomExplorerPage({
             aria-label="Filter by ecosystem"
             value={ecosystemFilter}
             onChange={(e) => setEcosystemFilter(e.target.value)}
-            className="h-9 rounded-lg border border-slate-400/15 bg-[#080B12] px-2.5 text-xs text-slate-200"
+            className="h-9 rounded-lg border border-slate-400/15 bg-[#101014] px-2.5 text-xs text-slate-200"
           >
             <option value="all">All Ecosystems</option>
             {ecosystems.map((eco) => (
@@ -349,7 +349,7 @@ export function SbomExplorerPage({
             aria-label="Filter by dependency type"
             value={depTypeFilter}
             onChange={(e) => setDepTypeFilter(e.target.value)}
-            className="h-9 rounded-lg border border-slate-400/15 bg-[#080B12] px-2.5 text-xs text-slate-200"
+            className="h-9 rounded-lg border border-slate-400/15 bg-[#101014] px-2.5 text-xs text-slate-200"
           >
             <option value="all">All Types</option>
             <option value="direct">Direct</option>
@@ -360,7 +360,7 @@ export function SbomExplorerPage({
             aria-label="Filter by risk level"
             value={riskFilter}
             onChange={(e) => setRiskFilter(e.target.value)}
-            className="h-9 rounded-lg border border-slate-400/15 bg-[#080B12] px-2.5 text-xs text-slate-200"
+            className="h-9 rounded-lg border border-slate-400/15 bg-[#101014] px-2.5 text-xs text-slate-200"
           >
             <option value="all">All Risk Levels</option>
             <option value="critical">Critical</option>
@@ -384,7 +384,7 @@ export function SbomExplorerPage({
           <>
             <div className="max-h-[520px] overflow-auto">
               <table className="w-full text-left text-xs">
-                <thead className="sticky top-0 z-10 border-b border-slate-400/15 bg-[#151D29] text-[10px] uppercase tracking-wider text-slate-400">
+                <thead className="sticky top-0 z-10 border-b border-slate-400/15 bg-[#292931] text-[10px] uppercase tracking-wider text-slate-400">
                   {table.getHeaderGroups().map((hg) => (
                     <tr key={hg.id}>
                       {hg.headers.map((header) => (
@@ -407,7 +407,7 @@ export function SbomExplorerPage({
                     <tr
                       key={row.id}
                       onClick={() => setSelectedComponent(row.original)}
-                      className="cursor-pointer transition hover:bg-[#151D29]/80"
+                      className="cursor-pointer transition hover:bg-[#292931]/80"
                     >
                       {row.getVisibleCells().map((cell) => (
                         <td key={cell.id} className="px-4 py-3">
@@ -459,19 +459,19 @@ export function SbomExplorerPage({
         {selectedComponent && (
           <div className="space-y-5 text-xs">
             <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-xl border border-slate-400/12 bg-[#151D29] p-3">
+              <div className="rounded-xl border border-slate-400/12 bg-[#292931] p-3">
                 <p className="text-[10px] text-slate-400">Ecosystem</p>
-                <p className="mt-1 font-mono font-semibold text-cyan-300">{selectedComponent.ecosystem}</p>
+                <p className="mt-1 font-mono font-semibold text-violet-300">{selectedComponent.ecosystem}</p>
               </div>
-              <div className="rounded-xl border border-slate-400/12 bg-[#151D29] p-3">
+              <div className="rounded-xl border border-slate-400/12 bg-[#292931] p-3">
                 <p className="text-[10px] text-slate-400">License</p>
                 <p className="mt-1 font-semibold text-slate-100">{selectedComponent.license}</p>
               </div>
-              <div className="rounded-xl border border-slate-400/12 bg-[#151D29] p-3">
+              <div className="rounded-xl border border-slate-400/12 bg-[#292931] p-3">
                 <p className="text-[10px] text-slate-400">Dependency Depth</p>
                 <p className="mt-1 capitalize font-semibold text-slate-100">{selectedComponent.dependencyType}</p>
               </div>
-              <div className="rounded-xl border border-slate-400/12 bg-[#151D29] p-3">
+              <div className="rounded-xl border border-slate-400/12 bg-[#292931] p-3">
                 <p className="text-[10px] text-slate-400">Component Risk</p>
                 <div className="mt-1 flex items-center gap-2">
                   <SeverityBadge severity={selectedComponent.highestSeverity} compact />
@@ -481,7 +481,7 @@ export function SbomExplorerPage({
             </div>
 
             {selectedComponent.purl && (
-              <div className="rounded-xl border border-slate-400/12 bg-[#0B1019] p-3">
+              <div className="rounded-xl border border-slate-400/12 bg-[#19191F] p-3">
                 <p className="text-[10px] uppercase tracking-wider text-slate-500">Package URL (PURL)</p>
                 <p className="mt-1 break-all font-mono text-[11px] text-slate-200">{selectedComponent.purl}</p>
               </div>
@@ -489,14 +489,14 @@ export function SbomExplorerPage({
 
             <div>
               <h3 className="flex items-center gap-1.5 font-semibold text-slate-100">
-                <Box className="size-3.5 text-cyan-300" /> Direct Dependencies ({selectedComponent.dependsOn.length})
+                <Box className="size-3.5 text-violet-300" /> Direct Dependencies ({selectedComponent.dependsOn.length})
               </h3>
               {selectedComponent.dependsOn.length === 0 ? (
                 <p className="mt-2 text-slate-400">No downstream dependencies declared in CycloneDX graph.</p>
               ) : (
                 <ul className="mt-2 space-y-1">
                   {selectedComponent.dependsOn.map((dep) => (
-                    <li key={dep} className="rounded bg-[#151D29] px-2.5 py-1.5 font-mono text-[11px] text-slate-300">
+                    <li key={dep} className="rounded bg-[#292931] px-2.5 py-1.5 font-mono text-[11px] text-slate-300">
                       {dep}
                     </li>
                   ))}

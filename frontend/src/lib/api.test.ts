@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { getScan, listScanFindings, listSecurityFindings, login, logout, register, triggerScan, uploadRepository } from './api'
+import { getScan, listLifecycleCases, listLifecycleEvaluations, listScanFindings, listSecurityFindings, login, logout, register, triggerScan, uploadRepository } from './api'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -20,7 +20,7 @@ describe('authentication API client', () => {
 
   it('does not expect or store a token in the login response', async () => {
     const response = { id: 'user-id', email: 'dev@example.com', is_active: true }
-    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify(response), { status: 200 }))
+    const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(new Response(JSON.stringify(response), { status: 200 })))
     vi.stubGlobal('fetch', fetchMock)
 
     const loggedIn = await login('dev@example.com', 'correct horse battery staple')
@@ -81,6 +81,17 @@ describe('authentication API client', () => {
     vi.stubGlobal('fetch', fetchMock)
     await expect(listSecurityFindings('scan-id', { source: 'trivy', category: 'misconfiguration', severity: 'high', limit: 10, offset: 20 })).resolves.toMatchObject({ total: 0 })
     expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/scans/scan-id/security-findings?source=trivy&category=misconfiguration&severity=high&limit=10&offset=20')
+    expect(fetchMock.mock.calls[0][1]).toMatchObject({ credentials: 'include' })
+  })
+
+  it('uses the typed lifecycle endpoints with supported filters, pagination and session credentials', async () => {
+    const response = { items: [], total: 0, limit: 10, offset: 20, project_id: 7 }
+    const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(new Response(JSON.stringify(response), { status: 200 })))
+    vi.stubGlobal('fetch', fetchMock)
+    await expect(listLifecycleEvaluations(7, { scope_id: 'scope-1', case_id: 'case-1', source: 'semgrep', classification: 'not_observed', coverage: 'eligible_empty', limit: 10, offset: 20 })).resolves.toMatchObject(response)
+    await expect(listLifecycleCases(7, { scope_id: 'scope-1', limit: 10, offset: 0 })).resolves.toMatchObject(response)
+    expect(fetchMock.mock.calls[0][0]).toContain('/api/v1/projects/7/lifecycle/evaluations?scope_id=scope-1&case_id=case-1&source=semgrep&classification=not_observed&coverage=eligible_empty&limit=10&offset=20')
+    expect(fetchMock.mock.calls[1][0]).toContain('/api/v1/projects/7/lifecycle/cases?scope_id=scope-1&limit=10&offset=0')
     expect(fetchMock.mock.calls[0][1]).toMatchObject({ credentials: 'include' })
   })
 })

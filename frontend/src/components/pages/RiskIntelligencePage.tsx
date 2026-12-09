@@ -4,6 +4,7 @@ import { getRiskSummary, listPriorityFindings, listProjectJobs, listUploadScans 
 import type { PriorityFinding, PriorityFindingPage, RiskSummary, ScanExecution } from '../../lib/api'
 import type { ProjectSummary } from '../../lib/types'
 import { StatusBadge, SurfaceCard } from '../ui/Primitives'
+import { LifecyclePanel } from './LifecyclePanel'
 
 const PAGE_SIZE = 20
 const priorities = ['critical', 'high', 'medium', 'low', 'informational', 'unknown']
@@ -48,7 +49,7 @@ function coverageTone(status: string): string {
   if (status === 'completed_with_findings' || status === 'completed_empty' || status === 'completed_count_unknown') return 'text-emerald-300'
   if (status === 'failed') return 'text-rose-300'
   if (status === 'skipped' || status === 'unavailable' || status === 'unknown') return 'text-amber-200'
-  return 'text-cyan-200'
+  return 'text-violet-200'
 }
 
 function BarList({ title, values }: { title: string; values: Array<[string, number]> }) {
@@ -62,7 +63,7 @@ function BarList({ title, values }: { title: string; values: Array<[string, numb
             <li key={label}>
               <div className="mb-1 flex justify-between gap-3 text-xs"><span className="capitalize text-slate-300">{label.replaceAll('_', ' ')}</span><span className="tabular-nums text-slate-100">{countLabel(value)}</span></div>
               <div className="h-1.5 overflow-hidden rounded-full bg-slate-800" aria-label={`${label}: ${value}`}>
-                <div className="h-full rounded-full bg-cyan-400" style={{ width: `${total ? (value / total) * 100 : 0}%` }} />
+                <div className="h-full rounded-full bg-violet-400" style={{ width: `${total ? (value / total) * 100 : 0}%` }} />
               </div>
             </li>
           ))}
@@ -72,12 +73,12 @@ function BarList({ title, values }: { title: string; values: Array<[string, numb
   )
 }
 
-function FindingRow({ finding }: { finding: PriorityFinding }) {
+function FindingRow({ finding, onViewLifecycle }: { finding: PriorityFinding; onViewLifecycle: (caseId: string) => void }) {
   const severity = severityText(finding.original_severity)
   return (
     <>
       <tr className="border-t border-slate-400/10 align-top">
-        <td className="px-3 py-3"><span className="block font-mono text-[11px] text-cyan-200">{finding.canonical_case_id.slice(0, 12)}</span><span className="block text-[10px] text-slate-500">{finding.finding_id.slice(0, 12)}</span></td>
+        <td className="px-3 py-3"><button type="button" className="block font-mono text-left text-[11px] text-violet-200 underline decoration-violet-400/40 underline-offset-2" onClick={() => onViewLifecycle(finding.canonical_case_id)} aria-label={`View lifecycle history for case ${finding.canonical_case_id}`}>{finding.canonical_case_id.slice(0, 12)}</button><span className="block text-[10px] text-slate-500">{finding.finding_id.slice(0, 12)}</span></td>
         <td className="px-3 py-3"><span className="block text-slate-200">{finding.source}</span><span className="text-[10px] text-slate-500">{finding.category}</span></td>
         <td className="px-3 py-3"><span className="text-slate-300">{severity}</span><span className="mt-1 block text-[10px] text-slate-500">Normalized: {finding.normalized_severity || 'Unknown'}</span></td>
         <td className="px-3 py-3"><StatusBadge status={finding.priority_category || 'unknown'} /><span className="mt-1 block text-[10px] text-slate-400">{finding.score_status.replaceAll('_', ' ')}</span></td>
@@ -85,7 +86,7 @@ function FindingRow({ finding }: { finding: PriorityFinding }) {
         <td className="px-3 py-3 text-xs text-slate-300">{finding.confidence ?? <span className="text-slate-500">Not supplied</span>}</td>
         <td className="px-3 py-3 text-xs text-slate-400">{new Date(finding.observed_at).toLocaleString()}<span className="mt-1 block text-[10px]">Policy {finding.risk_policy_version}</span></td>
       </tr>
-      <tr className="border-t border-slate-400/5 bg-white/[0.015]"><td colSpan={7} className="px-3 py-2 text-xs text-slate-400"><details><summary className="cursor-pointer text-cyan-200">Triage explanation and factors</summary><p className="mt-2 text-slate-300">{finding.explanation}</p>{finding.contributing_factors.length > 0 && <ul className="mt-2 list-inside list-disc">{finding.contributing_factors.map((factor, index) => <li key={`${factor.name}-${index}`}>{factor.name}: {factor.value ?? 'Not supplied'} — {factor.explanation}</li>)}</ul>}{finding.missing_or_unsupported_inputs.length > 0 && <p className="mt-2">Missing or unsupported: {finding.missing_or_unsupported_inputs.join(', ')}</p>}</details></td></tr>
+      <tr className="border-t border-slate-400/5 bg-white/[0.015]"><td colSpan={7} className="px-3 py-2 text-xs text-slate-400"><details><summary className="cursor-pointer text-violet-200">Triage explanation and factors</summary><p className="mt-2 text-slate-300">{finding.explanation}</p>{finding.contributing_factors.length > 0 && <ul className="mt-2 list-inside list-disc">{finding.contributing_factors.map((factor, index) => <li key={`${factor.name}-${index}`}>{factor.name}: {factor.value ?? 'Not supplied'} — {factor.explanation}</li>)}</ul>}{finding.missing_or_unsupported_inputs.length > 0 && <p className="mt-2">Missing or unsupported: {finding.missing_or_unsupported_inputs.join(', ')}</p>}</details></td></tr>
     </>
   )
 }
@@ -121,6 +122,7 @@ export function RiskIntelligencePage({
   const [category, setCategory] = useState('')
   const [offset, setOffset] = useState(0)
   const [retryKey, setRetryKey] = useState(0)
+  const [lifecycleCaseId, setLifecycleCaseId] = useState('')
   const summaryRequestKey = JSON.stringify([activeProject?.project.id ?? null, selectedScanId || null])
   const matchingSummaryState = summaryState.key === summaryRequestKey ? summaryState : null
   const summary = matchingSummaryState?.value ?? null
@@ -251,38 +253,45 @@ export function RiskIntelligencePage({
   return (
     <div className="scx-animate-in space-y-5">
       <header>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-cyan-400">Priority Triage</p>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-violet-400">Priority Triage</p>
         <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-50">Risk Intelligence</h1>
         <p className="mt-1 max-w-4xl text-xs leading-5 text-slate-400">Deterministic Triage Index prioritizes observed findings from backend policy {summary?.risk_policy_version ?? '—'}. It is not a breach probability, validated risk prediction, or business-impact assessment.</p>
       </header>
 
       {summaries.length > 1 && <label className="block max-w-sm text-xs text-slate-300">Project
-        <select className="mt-1 block w-full rounded-lg border border-slate-400/20 bg-[#101620] px-3 py-2 text-sm text-slate-100" value={activeProject?.project.id ?? ''} onChange={(event) => { setOffset(0); onSelectScan?.(''); onSelectProject(Number(event.target.value)) }}>
+        <select className="mt-1 block w-full rounded-lg border border-slate-400/20 bg-[#23232A] px-3 py-2 text-sm text-slate-100" value={activeProject?.project.id ?? ''} onChange={(event) => { setOffset(0); onSelectScan?.(''); onSelectProject(Number(event.target.value)) }}>
           {summaries.map((entry) => <option key={entry.project.id} value={entry.project.id}>{entry.project.name}</option>)}
         </select>
       </label>}
 
       {activeProject && !isDemoActive && <label className="block max-w-sm text-xs text-slate-300">Scan selection
-        <select aria-label="Scan selection" className="mt-1 block w-full rounded-lg border border-slate-400/20 bg-[#101620] px-3 py-2 text-sm text-slate-100" value={selectedScanId} onChange={(event) => { setOffset(0); onSelectScan?.(event.target.value) }}>
+        <select aria-label="Scan selection" className="mt-1 block w-full rounded-lg border border-slate-400/20 bg-[#23232A] px-3 py-2 text-sm text-slate-100" value={selectedScanId} onChange={(event) => { setOffset(0); onSelectScan?.(event.target.value) }}>
           <option value="">Latest scan (backend default)</option>
           {selectedScanId && !projectScans.some((scan) => scan.id === selectedScanId) && <option value={selectedScanId}>Selected scan · {selectedScanId.slice(0, 12)}</option>}
           {projectScans.map((scan) => <option key={scan.id} value={scan.id}>{scan.id.slice(0, 12)} · {scan.status}</option>)}
         </select>
         {scanChoicesStatus === 'loading' && <span role="status" className="mt-1 block text-[11px] text-slate-500">Loading scan history…</span>}
         {scanChoicesStatus === 'error' && <span role="alert" className="mt-1 block text-[11px] text-rose-300">Scan history could not be fully loaded. <button type="button" className="underline" onClick={() => setScanChoiceRetry((value) => value + 1)}>Retry</button></span>}
-        {scanChoices?.hasMoreUploads.length ? <button type="button" disabled={loadingMoreScans} className="mt-1 text-[11px] text-cyan-300 underline disabled:opacity-50" onClick={() => void loadMoreScans()}>{loadingMoreScans ? 'Loading older scans…' : 'Load older scans'}</button> : null}
+        {scanChoices?.hasMoreUploads.length ? <button type="button" disabled={loadingMoreScans} className="mt-1 text-[11px] text-violet-300 underline disabled:opacity-50" onClick={() => void loadMoreScans()}>{loadingMoreScans ? 'Loading older scans…' : 'Load older scans'}</button> : null}
       </label>}
 
       {isDemoActive && <div className="rounded-xl border border-amber-400/30 bg-amber-500/10 p-4 text-sm text-amber-100" role="status">Backend triage is unavailable in demo mode. Demo and heuristic values are not shown as triage results.</div>}
-      {!activeProject && !isDemoActive && <div className="rounded-xl border border-slate-400/15 bg-[#101620] p-5 text-sm text-slate-300">No project is available. Create or select a project to view triage results.</div>}
+      {!activeProject && !isDemoActive && <div className="rounded-xl border border-slate-400/15 bg-[#23232A] p-5 text-sm text-slate-300">No project is available. Create or select a project to view triage results.</div>}
 
-      {activeProject && !isDemoActive && summaryStatus === 'loading' && <div role="status" className="rounded-xl border border-slate-400/15 bg-[#101620] p-5 text-sm text-slate-300">Loading backend triage summary…</div>}
-      {summaryStatus === 'error' && <div role="alert" className="rounded-xl border border-rose-400/30 bg-rose-500/10 p-4 text-sm text-rose-100">Unable to load triage summary. Results are unavailable until the request succeeds.<button type="button" className="ml-3 inline-flex items-center gap-1 font-semibold underline" onClick={retry}><RefreshCw size={13} />Retry</button></div>}
-      {summaryStatus === 'success' && summary && summary.selection_mode === 'no_scan' && <div role="status" className="rounded-xl border border-slate-400/15 bg-[#101620] p-5 text-sm text-slate-300">No scan is available for this project yet.</div>}
+      {activeProject && <LifecyclePanel
+        projectId={activeProject.project.id}
+        knownScopeIds={[...new Set([...activeProject.scans, ...projectScans].map((scan) => scan.finding_scope_id).filter((id): id is string => Boolean(id)))]}
+        focusCaseId={lifecycleCaseId}
+        isDemoActive={isDemoActive}
+      />}
+
+      {activeProject && !isDemoActive && summaryStatus === 'loading' && <div role="status" className="rounded-xl border border-slate-400/15 bg-[#23232A] p-5 text-sm text-slate-300">Loading backend triage summary…</div>}
+      {summaryStatus === 'error' && <div role="alert" className="rounded-xl border border-rose-400/30 bg-rose-500/10 p-4 text-sm text-rose-100">Unable to load triage summary. Results are unavailable until the request succeeds.<button type="button" aria-label="Retry triage summary" className="ml-3 inline-flex items-center gap-1 font-semibold underline" onClick={retry}><RefreshCw size={13} />Retry</button></div>}
+      {summaryStatus === 'success' && summary && summary.selection_mode === 'no_scan' && <div role="status" className="rounded-xl border border-slate-400/15 bg-[#23232A] p-5 text-sm text-slate-300">No scan is available for this project yet.</div>}
 
       {summaryStatus === 'success' && summary && summary.selection_mode !== 'no_scan' && <>
         <div className="flex flex-wrap items-center gap-2 text-xs text-slate-300">
-          <span>Scan <code className="text-cyan-200">{summary.selected_scan_id}</code></span>
+          <span>Scan <code className="text-violet-200">{summary.selected_scan_id}</code></span>
           <StatusBadge status={summary.overall_scan_status} />
           <span>Selection: {summary.selection_mode.replaceAll('_', ' ')}</span>
           <span>Normalization {summary.normalization_policy_version}</span>
@@ -321,7 +330,7 @@ export function RiskIntelligencePage({
           {findingsStatus === 'success' && page && page.total === 0 && <p className="px-4 pb-5 text-sm text-slate-300">{priority || scoreStatus || source || category ? 'No findings match the selected filters.' : 'No findings were observed in this scan.'}</p>}
           {findingsStatus === 'success' && page && page.total > 0 && page.items.length === 0 && <div role="status" className="px-4 pb-5 text-sm text-amber-200">This page is outside the current result range. <button type="button" className="underline" onClick={() => setOffset(0)}>Return to the first page</button>.</div>}
           {findingsStatus === 'success' && page && page.total > 0 && page.items.length > 0 && <>
-            <div className="overflow-x-auto"><table className="w-full min-w-[980px] text-left text-xs"><thead className="bg-white/[0.025] text-[10px] uppercase tracking-wide text-slate-500"><tr>{['Identity', 'Source / category', 'Severity', 'Priority', 'Triage score', 'Confidence', 'Observed / policy'].map((label) => <th key={label} scope="col" className="px-3 py-2">{label}</th>)}</tr></thead><tbody>{page.items.map((finding) => <FindingRow key={`${finding.observation_id}-${finding.finding_id}`} finding={finding} />)}</tbody></table></div>
+            <div className="overflow-x-auto"><table className="w-full min-w-[980px] text-left text-xs"><thead className="bg-white/[0.025] text-[10px] uppercase tracking-wide text-slate-500"><tr>{['Identity', 'Source / category', 'Severity', 'Priority', 'Triage score', 'Confidence', 'Observed / policy'].map((label) => <th key={label} scope="col" className="px-3 py-2">{label}</th>)}</tr></thead><tbody>{page.items.map((finding) => <FindingRow key={`${finding.observation_id}-${finding.finding_id}`} finding={finding} onViewLifecycle={setLifecycleCaseId} />)}</tbody></table></div>
             <div className="flex items-center justify-between gap-3 border-t border-slate-400/10 px-4 py-3 text-xs text-slate-400"><span>Showing {page.offset + 1}–{Math.min(page.offset + page.items.length, page.total)} of {page.total} · Page {currentPage} of {pages}</span><div className="flex gap-2"><button type="button" disabled={page.offset <= 0} className="rounded border border-slate-400/20 px-3 py-1.5 disabled:opacity-40" onClick={() => setOffset(Math.max(0, page.offset - page.limit))}>Previous</button><button type="button" disabled={page.offset + page.limit >= page.total} className="rounded border border-slate-400/20 px-3 py-1.5 disabled:opacity-40" onClick={() => setOffset(page.offset + page.limit)}>Next</button></div></div>
           </>}
         </SurfaceCard>
@@ -331,5 +340,5 @@ export function RiskIntelligencePage({
 }
 
 function FilterSelect({ label, value, options, onChange }: { label: string; value: string; options: string[]; onChange: (value: string) => void }) {
-  return <label className="text-[10px] text-slate-400">{label}<select aria-label={label} className="mt-1 block w-full rounded border border-slate-400/20 bg-[#101620] px-2 py-1.5 text-xs text-slate-200" value={value} onChange={(event) => onChange(event.target.value)}><option value="">All</option>{options.map((option) => <option key={option} value={option}>{option.replaceAll('_', ' ')}</option>)}</select></label>
+  return <label className="text-[10px] text-slate-400">{label}<select aria-label={label} className="mt-1 block w-full rounded border border-slate-400/20 bg-[#23232A] px-2 py-1.5 text-xs text-slate-200" value={value} onChange={(event) => onChange(event.target.value)}><option value="">All</option>{options.map((option) => <option key={option} value={option}>{option.replaceAll('_', ' ')}</option>)}</select></label>
 }

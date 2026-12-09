@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.health import router as health_router
 from app.api.ingestion import router as ingestion_router
+from app.api.lifecycle import router as lifecycle_router
 from app.api.projects import router as projects_router
 from app.api.scanning import router as scanning_router
 from app.api.routes import router as auth_router
@@ -59,4 +60,5 @@ app.include_router(health_router, prefix="/api/v1")
 app.include_router(auth_router, prefix="/api/v1")
 app.include_router(projects_router, prefix="/api/v1")
 app.include_router(ingestion_router, prefix="/api/v1")
+app.include_router(lifecycle_router, prefix="/api/v1")
 app.include_router(scanning_router, prefix="/api/v1")

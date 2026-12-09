@@ -48,6 +48,8 @@ export type ScanExecution = {
   id: string
   upload_id: string
   ingestion_job_id: string
+  finding_scope_id?: string | null
+  sequence_number?: number | null
   status: 'queued' | 'running' | 'completed' | 'partial' | 'failed'
   attempt_count: number
   error_category: string | null
@@ -259,6 +261,69 @@ export type PriorityFindingFilters = {
   offset?: number
 }
 
+export type LifecycleClassification = 'new' | 'persistent' | 'not_observed' | 'recurring'
+export type LifecycleCoverageDecision = 'eligible_with_findings' | 'eligible_empty' | 'ineligible'
+export type LifecycleObservationReference = {
+  observation_id: number
+  scan_id: string
+  observed_at: string
+  match_outcome: string
+}
+export type LifecycleStageEvaluation = {
+  source: string
+  stage_name: string
+  stage_status: string
+  finding_count: number | null
+  compatibility_key: string | null
+  coverage_decision: LifecycleCoverageDecision
+  absence_eligible: boolean
+  reason_codes: string[]
+  policy_version: string
+  evaluated_at: string
+}
+export type LifecycleEvaluation = {
+  evaluation_id: string
+  project_id: number
+  scope_id: string
+  scope_generation: number
+  scan_id: string
+  sequence_number: number
+  scan_status: string
+  scan_eligible: boolean
+  ingestion_succeeded: boolean
+  workspace_valid: boolean
+  case_id: string
+  source: string
+  classification: LifecycleClassification | null
+  coverage_decision: LifecycleCoverageDecision
+  reason_codes: string[]
+  limitations: string[]
+  prior_evaluation_id: string | null
+  policy_version: string
+  evaluated_at: string
+  stages: LifecycleStageEvaluation[]
+  supporting_observations: LifecycleObservationReference[]
+}
+export type LifecycleEvaluationPage = { items: LifecycleEvaluation[]; total: number; limit: number; offset: number; project_id: number }
+export type LifecycleCurrentPage = LifecycleEvaluationPage & {
+  scope_id: string | null
+  scope_generation: number | null
+  scope_retired: boolean | null
+  selection_mode: 'active_scope' | 'requested_scope' | 'no_active_scope'
+  evaluated_through_sequence: number
+  latest_sequence_number: number
+  up_to_date: boolean
+}
+export type LifecycleFilters = {
+  scope_id?: string
+  case_id?: string
+  source?: string
+  classification?: LifecycleClassification
+  coverage?: LifecycleCoverageDecision
+  limit?: number
+  offset?: number
+}
+
 export class ApiError extends Error {
   constructor(message: string, readonly status: number) {
     super(message)
@@ -439,6 +504,36 @@ export function listPriorityFindings(
     `/api/v1/projects/${projectId}/priority-findings?${params.toString()}`,
     { signal },
   )
+}
+
+export function listLifecycleEvaluations(
+  projectId: number,
+  filters: LifecycleFilters = {},
+  signal?: AbortSignal,
+): Promise<LifecycleEvaluationPage> {
+  const params = new URLSearchParams()
+  for (const key of ['scope_id', 'case_id', 'source', 'classification', 'coverage'] as const) {
+    const value = filters[key]
+    if (value) params.set(key, value)
+  }
+  params.set('limit', String(filters.limit ?? 20))
+  params.set('offset', String(filters.offset ?? 0))
+  return request<LifecycleEvaluationPage>(`/api/v1/projects/${projectId}/lifecycle/evaluations?${params}`, { signal })
+}
+
+export function listLifecycleCases(
+  projectId: number,
+  filters: Omit<LifecycleFilters, 'case_id'> = {},
+  signal?: AbortSignal,
+): Promise<LifecycleCurrentPage> {
+  const params = new URLSearchParams()
+  for (const key of ['scope_id', 'source', 'classification', 'coverage'] as const) {
+    const value = filters[key]
+    if (value) params.set(key, value)
+  }
+  params.set('limit', String(filters.limit ?? 20))
+  params.set('offset', String(filters.offset ?? 0))
+  return request<LifecycleCurrentPage>(`/api/v1/projects/${projectId}/lifecycle/cases?${params}`, { signal })
 }
 
 export function getSecurityFinding(scanId: string, findingId: string): Promise<SecurityFinding> {

@@ -49,7 +49,7 @@ export function IngestionPage({
   return (
     <div className="scx-animate-in space-y-6">
       <div>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-cyan-400">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-violet-400">
           Zero-Execution Pipeline
         </p>
         <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-50">
@@ -77,7 +77,7 @@ export function IngestionPage({
                 aria-label="Target project"
                 value={activeProjectId}
                 onChange={(e) => setTargetProjectId(Number(e.target.value))}
-                className="h-9 rounded-lg border border-slate-400/20 bg-[#080B12] px-3 text-xs text-slate-100 outline-none focus:border-cyan-400/60"
+                className="h-9 rounded-lg border border-slate-400/20 bg-[#101014] px-3 text-xs text-slate-100 outline-none focus:border-violet-400/60"
               >
                 {liveProjects.map((p) => (
                   <option key={p.project.id} value={p.project.id}>
@@ -89,8 +89,8 @@ export function IngestionPage({
           </div>
 
           {liveProjects.length === 0 ? (
-            <div className="mt-6 rounded-xl border border-dashed border-slate-400/25 bg-[#080B12]/70 p-8 text-center">
-              <FileArchive className="mx-auto size-8 text-cyan-300" />
+            <div className="mt-6 rounded-xl border border-dashed border-slate-400/25 bg-[#101014]/70 p-8 text-center">
+              <FileArchive className="mx-auto size-8 text-violet-300" />
               <p className="mt-3 text-sm font-semibold text-slate-100">Create a live project first</p>
               <p className="mt-1 text-xs text-slate-400">
                 ZIP archives are attached to an owner-scoped project in the backend.
@@ -98,7 +98,7 @@ export function IngestionPage({
               <button
                 type="button"
                 onClick={onGoToProjects}
-                className="mt-4 rounded-lg bg-cyan-500 px-4 py-2 text-xs font-semibold text-slate-950"
+                className="mt-4 rounded-lg bg-violet-500 px-4 py-2 text-xs font-semibold text-slate-950"
               >
                 Go to Assets &amp; Projects
               </button>
@@ -113,11 +113,11 @@ export function IngestionPage({
               onDrop={onDrop}
               className={`mt-5 flex flex-col items-center justify-center rounded-2xl border-2 border-dashed p-10 text-center transition ${
                 dragOver
-                  ? 'border-cyan-400 bg-cyan-500/10'
-                  : 'border-slate-400/20 bg-[#080B12]/60 hover:border-cyan-400/40'
+                  ? 'border-violet-400 bg-violet-500/10'
+                  : 'border-slate-400/20 bg-[#101014]/60 hover:border-violet-400/40'
               }`}
             >
-              <div className="grid size-14 place-items-center rounded-2xl border border-cyan-400/30 bg-cyan-500/10 text-cyan-300">
+              <div className="grid size-14 place-items-center rounded-2xl border border-violet-400/30 bg-violet-500/10 text-violet-300">
                 <UploadCloud className="size-7" />
               </div>
               <p className="mt-4 text-sm font-semibold text-slate-100">
@@ -126,7 +126,7 @@ export function IngestionPage({
               <p className="mt-1 text-xs text-slate-400">
                 Max 50 MiB upload · 5,000 entries · 512 MiB expanded · repository code is never executed
               </p>
-              <label className="mt-5 inline-flex cursor-pointer items-center gap-2 rounded-lg bg-gradient-to-r from-cyan-400 to-indigo-400 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:brightness-110">
+              <label className="mt-5 inline-flex cursor-pointer items-center gap-2 rounded-lg bg-gradient-to-r from-violet-400 to-blue-400 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:brightness-110">
                 <span>Browse ZIP File</span>
                 <input
                   type="file"
@@ -147,7 +147,7 @@ export function IngestionPage({
           <h2 className="text-sm font-semibold text-slate-100">Ingestion Safeguards</h2>
           <p className="mt-1 text-xs text-slate-400">Enforced by FastAPI &amp; isolated Redis/RQ workers</p>
           <ul className="mt-4 space-y-3 text-xs text-slate-300">
-            <li className="flex items-start gap-2.5 rounded-lg border border-slate-400/10 bg-[#151D29] p-3">
+            <li className="flex items-start gap-2.5 rounded-lg border border-slate-400/10 bg-[#292931] p-3">
               <ShieldCheck className="mt-0.5 size-4 shrink-0 text-emerald-400" />
               <div>
                 <p className="font-medium text-slate-100">Archive Traversal &amp; Zip-Bomb Defense</p>
@@ -156,8 +156,8 @@ export function IngestionPage({
                 </p>
               </div>
             </li>
-            <li className="flex items-start gap-2.5 rounded-lg border border-slate-400/10 bg-[#151D29] p-3">
-              <Lock className="mt-0.5 size-4 shrink-0 text-cyan-400" />
+            <li className="flex items-start gap-2.5 rounded-lg border border-slate-400/10 bg-[#292931] p-3">
+              <Lock className="mt-0.5 size-4 shrink-0 text-violet-400" />
               <div>
                 <p className="font-medium text-slate-100">SHA-256 Verified &amp; Non-Executable</p>
                 <p className="mt-0.5 text-[11px] text-slate-400">
@@ -203,7 +203,7 @@ export function IngestionPage({
                         <button
                           type="button"
                           onClick={() => void onTriggerScan(job.upload_id)}
-                          className="inline-flex items-center gap-1 rounded-lg bg-cyan-500/20 px-2.5 py-1 text-[11px] font-semibold text-cyan-200 hover:bg-cyan-500/30"
+                          className="inline-flex items-center gap-1 rounded-lg bg-violet-500/20 px-2.5 py-1 text-[11px] font-semibold text-violet-200 hover:bg-violet-500/30"
                         >
                           <Play className="size-3 fill-current" /> Run Scan
                         </button>

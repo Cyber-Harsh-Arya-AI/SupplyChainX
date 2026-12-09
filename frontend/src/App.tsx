@@ -17,6 +17,7 @@ import { ReportsPage } from './components/pages/ReportsPage'
 import { IntegrationsPage } from './components/pages/IntegrationsPage'
 import { SettingsPage } from './components/pages/SettingsPage'
 import { BrandMark, SkeletonBlock, ToastHost } from './components/ui/Primitives'
+import { LandingPage } from './components/landing/LandingPage'
 
 class WorkspaceErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
   state: { error: Error | null } = { error: null }
@@ -70,6 +71,13 @@ function CommandCenter({ user, onLogout }: { user: User; onLogout: () => void })
   const workspace = useWorkspace(true)
 
   useEffect(() => {
+    if (window.sessionStorage.getItem('supplychainx.openDemo') === '1') {
+      window.sessionStorage.removeItem('supplychainx.openDemo')
+      workspace.setDemoOverride('demo')
+    }
+  }, [workspace.setDemoOverride])
+
+  useEffect(() => {
     const onHash = () => setActiveRoute(initialRouteFromHash())
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
@@ -119,7 +127,7 @@ function CommandCenter({ user, onLogout }: { user: User; onLogout: () => void })
   }
 
   return (
-    <div className="min-h-screen bg-[#080B12] text-slate-100 lg:flex">
+    <div className="scx-app min-h-screen bg-[#101014] text-slate-100 lg:flex">
       <Sidebar
         activeRoute={activeRoute}
         onNavigate={navigate}
@@ -287,9 +295,9 @@ function CommandCenter({ user, onLogout }: { user: User; onLogout: () => void })
           </div>
         </main>
 
-        <footer className="flex flex-col gap-1 border-t border-slate-400/10 bg-[#080B12] px-6 py-3 text-[11px] text-slate-500 sm:flex-row sm:items-center sm:justify-between">
+        <footer className="flex flex-col gap-1 border-t border-slate-400/10 bg-[#101014] px-6 py-3 text-[11px] text-slate-500 sm:flex-row sm:items-center sm:justify-between">
           <span>SupplyChainX · Software Supply Chain Risk Intelligence</span>
-          <span>Zero-execution ZIP ingestion · Syft CycloneDX · OSV-Scanner · Gitleaks</span>
+          <span>ZIP ingestion · Syft · OSV-Scanner · Gitleaks · Semgrep · Trivy</span>
         </footer>
       </div>
 
@@ -303,6 +311,18 @@ export default function App() {
   const [checkingSession, setCheckingSession] = useState(true)
   const [sessionError, setSessionError] = useState('')
   const [logoutBusy, setLogoutBusy] = useState(false)
+  const [publicRoute, setPublicRoute] = useState(() => window.location.hash.replace(/^#/, ''))
+
+  useEffect(() => {
+    const onHash = () => setPublicRoute(window.location.hash.replace(/^#/, ''))
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
+
+  function goTo(route: string) {
+    window.location.hash = route
+    setPublicRoute(route)
+  }
 
   useEffect(() => {
     let alive = true
@@ -339,7 +359,7 @@ export default function App() {
   if (checkingSession) {
     return (
       <main
-        className="grid min-h-screen place-items-center bg-[#080B12] text-sm text-slate-400"
+        className="grid min-h-screen place-items-center bg-[#101014] text-sm text-slate-400"
         aria-live="polite"
       >
         <div className="flex flex-col items-center gap-3">
@@ -350,13 +370,22 @@ export default function App() {
     )
   }
 
+  if (publicRoute === 'landing' || (['top', 'platform', 'history', 'workflow', 'faq'].includes(publicRoute)) || (!user && publicRoute !== 'login' && publicRoute !== 'register' && !VALID_ROUTES.has(publicRoute as NavRoute))) {
+    return <LandingPage
+      onLogin={() => goTo('login')}
+      onRegister={() => goTo('register')}
+      onDashboard={() => goTo('overview')}
+      onDemo={() => { window.sessionStorage.setItem('supplychainx.openDemo', '1'); goTo('overview') }}
+    />
+  }
+
   if (user) {
     return (
       <>
         <CommandCenter user={user} onLogout={() => void signOut()} />
         {sessionError && (
           <p
-            className="fixed bottom-4 left-4 z-50 rounded-lg border border-rose-500/35 bg-[#1C1218] px-4 py-3 text-sm text-rose-200"
+            className="fixed bottom-4 left-4 z-50 rounded-lg border border-rose-500/35 bg-[#281C24] px-4 py-3 text-sm text-rose-200"
             role="alert"
           >
             {sessionError}
@@ -369,15 +398,15 @@ export default function App() {
 
   if (sessionError) {
     return (
-      <main className="grid min-h-screen place-items-center bg-[#080B12] p-6">
+      <main className="grid min-h-screen place-items-center bg-[#101014] p-6">
         <div
-          className="max-w-md rounded-xl border border-rose-500/35 bg-[#101620] p-6 text-sm text-rose-200"
+          className="max-w-md rounded-xl border border-rose-500/35 bg-[#23232A] p-6 text-sm text-rose-200"
           role="alert"
         >
           {sessionError}
           <button
             type="button"
-            className="ml-3 font-semibold text-cyan-300 underline"
+            className="ml-3 font-semibold text-violet-300 underline"
             onClick={() => window.location.reload()}
           >
             Retry
@@ -387,5 +416,9 @@ export default function App() {
     )
   }
 
-  return <AuthPage onAuthenticated={setUser} />
+  return <AuthPage
+    initialMode={publicRoute === 'register' ? 'register' : 'login'}
+    onBack={() => goTo('landing')}
+    onAuthenticated={(authenticatedUser) => { setUser(authenticatedUser); goTo('overview') }}
+  />
 }

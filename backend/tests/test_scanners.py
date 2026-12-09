@@ -95,6 +95,24 @@ def test_cancellation_kills_scanner_process_group_and_child(tmp_path: Path) -> N
     assert not marker.exists()
 
 
+def test_syft_child_disables_update_even_with_conflicting_parent_env(tmp_path, monkeypatch):
+    from app.scanners.syft import scanner_version
+
+    monkeypatch.setenv("SYFT_CHECK_FOR_APP_UPDATE", "true")
+    monkeypatch.setenv("N1_PRIVATE_SENTINEL", "private")
+    executable = _executable(
+        tmp_path / "custom-syft",
+        "import os, sys\n"
+        "assert os.environ['SYFT_CHECK_FOR_APP_UPDATE'] == 'false'\n"
+        "assert 'N1_PRIVATE_SENTINEL' not in os.environ\n"
+        "print('Version: test' if sys.argv[1] == 'version' else "
+        """'{"bomFormat":"CycloneDX","components":[]}')""",
+    )
+    assert scanner_version(str(executable), tmp_path, 3, 1024) == "test"
+    _, result = generate_cyclonedx(str(executable), tmp_path, tmp_path / "sbom.json", tmp_path, 3, 1024)
+    assert result.exit_code == 0
+
+
 def test_syft_malformed_json_is_rejected(tmp_path: Path) -> None:
     repo = tmp_path / "repo"
     repo.mkdir()

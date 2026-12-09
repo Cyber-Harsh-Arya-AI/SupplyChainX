@@ -23,6 +23,7 @@ def scanner_version(
             timeout_seconds=timeout_seconds,
             max_output_bytes=max_output_bytes,
             progress_callback=progress_callback,
+            syft_child=True,
         )
     )
     for line in result.stdout.decode("utf-8", errors="replace").splitlines():
@@ -53,6 +54,7 @@ def generate_cyclonedx(
             timeout_seconds=timeout_seconds,
             max_output_bytes=max_output_bytes,
             progress_callback=progress_callback,
+            syft_child=True,
         )
     )
     try:

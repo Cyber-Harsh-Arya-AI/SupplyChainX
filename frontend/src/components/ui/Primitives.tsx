@@ -29,20 +29,20 @@ export function BrandMark({ size = 36 }: { size?: number }) {
     >
       <defs>
         <linearGradient id={gradId} x1="4" y1="4" x2="36" y2="36" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#22D3EE" />
-          <stop offset="100%" stopColor="#6366F1" />
+          <stop offset="0%" stopColor="#BA9AFF" />
+          <stop offset="100%" stopColor="#528BFF" />
         </linearGradient>
       </defs>
-      <rect width="40" height="40" rx="10" fill="#151D29" stroke="rgba(34,211,238,0.28)" strokeWidth="1.2" />
+      <rect width="40" height="40" rx="10" fill="#292931" stroke="rgba(186,154,255,0.38)" strokeWidth="1.2" />
       <path
         d="M20 7L31 12.2V20.5C31 26.8 26.3 31.6 20 33.4C13.7 31.6 9 26.8 9 20.5V12.2L20 7Z"
         stroke={`url(#${gradId})`}
         strokeWidth="1.8"
-        fill="rgba(34,211,238,0.06)"
+        fill="rgba(113,34,235,0.08)"
       />
-      <circle cx="20" cy="15.5" r="2.2" fill="#22D3EE" />
-      <circle cx="15" cy="23.5" r="2" fill="#818CF8" />
-      <circle cx="25" cy="23.5" r="2" fill="#22D3EE" />
+      <circle cx="20" cy="15.5" r="2.2" fill="#BA9AFF" />
+      <circle cx="15" cy="23.5" r="2" fill="#528BFF" />
+      <circle cx="25" cy="23.5" r="2" fill="#BA9AFF" />
       <path d="M20 17.5L15.8 22M20 17.5L24.2 22M17 23.5H23" stroke="rgba(226,232,240,0.72)" strokeWidth="1.3" />
     </svg>
   )
@@ -62,10 +62,10 @@ export function SurfaceCard({
   return (
     <div
       className={`rounded-xl border border-slate-400/15 ${
-        elevated ? 'bg-[#151D29]' : 'bg-[#101620]'
+        elevated ? 'bg-[#292931]' : 'bg-[#23232A]'
       } ${
         interactive
-          ? 'transition duration-200 hover:-translate-y-0.5 hover:border-cyan-400/30 hover:shadow-[0_12px_32px_-12px_rgba(34,211,238,0.16)]'
+          ? 'transition-colors duration-150 hover:border-violet-400/35 hover:bg-[#2D2936]'
           : ''
       } ${className}`}
     >
@@ -114,7 +114,7 @@ export function StatusBadge({ status }: { status: string }) {
     normalized === 'completed' || normalized === 'healthy' || normalized === 'connected'
       ? 'border-emerald-500/35 bg-emerald-500/12 text-emerald-300'
       : normalized === 'running' || normalized === 'queued' || normalized === 'pending'
-        ? 'border-cyan-500/35 bg-cyan-500/12 text-cyan-300'
+        ? 'border-violet-500/35 bg-violet-500/12 text-violet-300'
         : normalized === 'partial' || normalized === 'attention' || normalized === 'available'
           ? 'border-amber-500/35 bg-amber-500/12 text-amber-300'
           : normalized === 'failed' || normalized === 'critical' || normalized === 'error'
@@ -175,7 +175,7 @@ export function AnimatedCounter({
 
 export function Sparkline({
   points,
-  color = '#22D3EE',
+  color = '#BA9AFF',
   height = 28,
 }: {
   points: number[]
@@ -239,7 +239,7 @@ export function SlideDrawer({
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-xs" role="dialog" aria-modal="true" aria-label={title}>
       <div className="flex-1" onClick={onClose} />
-      <aside className={`scx-animate-in flex h-full w-full ${widthClass} flex-col border-l border-slate-400/20 bg-[#101620] shadow-2xl`}>
+      <aside className={`scx-animate-in flex h-full w-full ${widthClass} flex-col border-l border-slate-400/20 bg-[#23232A] shadow-2xl`}>
         <header className="flex items-start justify-between gap-4 border-b border-slate-400/15 px-6 py-4">
           <div className="min-w-0">
             <h2 className="truncate text-base font-semibold text-slate-100">{title}</h2>
@@ -249,7 +249,7 @@ export function SlideDrawer({
             type="button"
             onClick={onClose}
             aria-label="Close drawer"
-            className="rounded-lg border border-slate-400/15 bg-[#151D29] p-1.5 text-slate-400 transition hover:border-slate-400/35 hover:text-slate-100"
+            className="rounded-lg border border-slate-400/15 bg-[#292931] p-1.5 text-slate-400 transition hover:border-slate-400/35 hover:text-slate-100"
           >
             <X className="size-4" />
           </button>
@@ -287,7 +287,7 @@ export function ModalDialog({
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/75 p-4 backdrop-blur-xs" role="dialog" aria-modal="true" aria-label={title}>
       <div className="fixed inset-0" onClick={onClose} />
-      <div className="scx-animate-in relative z-10 w-full max-w-lg rounded-2xl border border-slate-400/20 bg-[#151D29] p-6 shadow-2xl">
+      <div className="scx-animate-in relative z-10 w-full max-w-lg rounded-2xl border border-slate-400/20 bg-[#292931] p-6 shadow-2xl">
         <div className="flex items-start justify-between gap-4">
           <div>
             <h2 className="text-base font-semibold text-slate-100">{title}</h2>
@@ -322,8 +322,8 @@ export function EmptyState({
   badge?: string
 }) {
   return (
-    <div className="rounded-xl border border-dashed border-slate-400/20 bg-[#101620]/70 px-6 py-12 text-center">
-      <div className="mx-auto grid size-12 place-items-center rounded-2xl border border-cyan-400/25 bg-cyan-500/10 text-cyan-300">
+    <div className="rounded-xl border border-dashed border-slate-400/20 bg-[#23232A]/70 px-6 py-12 text-center">
+      <div className="mx-auto grid size-12 place-items-center rounded-2xl border border-violet-400/25 bg-violet-500/10 text-violet-300">
         {icon}
       </div>
       <h3 className="mt-4 text-sm font-semibold text-slate-100">{title}</h3>
@@ -351,7 +351,7 @@ export function ResourceNotice({
       role={loading ? 'status' : 'alert'}
       className={`rounded-lg border px-3 py-2 text-xs ${
         loading
-          ? 'border-cyan-400/25 bg-cyan-500/8 text-cyan-100'
+          ? 'border-violet-400/25 bg-violet-500/8 text-violet-100'
           : 'border-amber-400/30 bg-amber-500/8 text-amber-100'
       }`}
     >
@@ -392,10 +392,10 @@ export function ToastHost({
           toast.tone === 'success'
             ? 'border-emerald-500/35 bg-[#101A1D] text-emerald-200'
             : toast.tone === 'error'
-              ? 'border-rose-500/35 bg-[#1C1218] text-rose-200'
+              ? 'border-rose-500/35 bg-[#281C24] text-rose-200'
               : toast.tone === 'warning'
                 ? 'border-amber-500/35 bg-[#1C1812] text-amber-200'
-                : 'border-cyan-500/35 bg-[#101824] text-cyan-200'
+                : 'border-violet-500/35 bg-[#101824] text-violet-200'
         return (
           <div
             key={toast.id}

@@ -440,7 +440,7 @@ def test_0018_downgrade_requires_no_scan_or_sequence_provenance_and_roundtrips_e
             """))
         alembic("upgrade", "head")
         with engine.connect() as connection:
-            assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0020_archive_sha256"
+            assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0021_lifecycle_persistence"
     finally:
         engine.dispose()
 
@@ -669,7 +669,7 @@ def test_0019_cutover_digest_mismatch_and_history_mutation_are_rejected():
         downgrade = alembic("downgrade", "0018_provenance_hardening", expected=1)
         assert "Cannot downgrade 0020" in downgrade.stdout + downgrade.stderr
         with engine.connect() as connection:
-            assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0020_archive_sha256"
+            assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0021_lifecycle_persistence"
             assert connection.scalar(text("SELECT count(*) FROM scope_sequence_cutovers WHERE scope_id=:scope"),
                                      {"scope": scope_id}) == 1
     finally:
@@ -770,7 +770,7 @@ def test_0019_empty_chain_downgrade_upgrade_and_ledger_verified_digest():
             assert connection.scalar(text("SELECT to_regclass('scope_sequence_cutovers') IS NULL"))
         alembic("upgrade", "head")
         with engine.connect() as connection:
-            assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0020_archive_sha256"
+            assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0021_lifecycle_persistence"
     finally:
         engine.dispose()
 

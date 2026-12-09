@@ -593,3 +593,95 @@ def test_immutable_historical_records_cannot_be_updated_or_deleted(client):
         with pytest.raises(DBAPIError):
             with SessionLocal.begin() as db:
                 db.execute(text(statement))
+
+
+def test_evaluation_and_watermark_rollback_together_and_retry_is_idempotent(client):
+    with SessionLocal.begin() as db:
+        user, _project, scope = _seed_project_and_scope(db, email="lc-rollback@example.com")
+        scope_id = scope.id
+        _add_sequenced_scan(
+            db,
+            user_id=user.id,
+            project_id=scope.project_id,
+            scope=scope,
+            semgrep_findings=[("rule.rollback", "app.py", 21)],
+        )
+
+    with pytest.raises(RuntimeError, match="synthetic transaction abort"):
+        with SessionLocal.begin() as db:
+            evaluations = advance_scope_lifecycle(db, scope_id)
+            assert len(evaluations) == 1
+            raise RuntimeError("synthetic transaction abort")
+
+    with SessionLocal() as db:
+        assert db.scalar(select(ScopeLifecycleWatermark).where(
+            ScopeLifecycleWatermark.scope_id == scope_id
+        )) is None
+        assert db.scalar(select(LifecycleScanEvaluation).where(
+            LifecycleScanEvaluation.scope_id == scope_id
+        )) is None
+        assert db.scalar(select(LifecycleStageEvaluation).where(
+            LifecycleStageEvaluation.scope_id == scope_id
+        )) is None
+        assert db.scalar(select(LifecycleCaseEvaluation).where(
+            LifecycleCaseEvaluation.scope_id == scope_id
+        )) is None
+        assert db.scalar(select(LifecycleCaseEvidenceRef).where(
+            LifecycleCaseEvidenceRef.project_id == db.scalar(
+                select(FindingScope.project_id).where(FindingScope.id == scope_id)
+            )
+        )) is None
+
+    with SessionLocal.begin() as db:
+        evaluations = advance_scope_lifecycle(db, scope_id)
+        assert [evaluation.sequence_number for evaluation in evaluations] == [1]
+
+    with SessionLocal.begin() as db:
+        assert advance_scope_lifecycle(db, scope_id) == []
+
+    with SessionLocal() as db:
+        watermark = db.get(ScopeLifecycleWatermark, scope_id)
+        assert watermark is not None and watermark.last_evaluated_sequence == 1
+        assert len(db.scalars(select(LifecycleScanEvaluation).where(
+            LifecycleScanEvaluation.scope_id == scope_id
+        )).all()) == 1
+
+
+def test_incompatible_scanner_configuration_is_persisted_as_ineligible_for_absence(client):
+    with SessionLocal.begin() as db:
+        user, _project, scope = _seed_project_and_scope(db, email="lc-config-change@example.com")
+        scope_id = scope.id
+        _add_sequenced_scan(
+            db,
+            user_id=user.id,
+            project_id=scope.project_id,
+            scope=scope,
+            semgrep_findings=[("rule.config", "app.py", 8)],
+            compatibility_version="1.187.0",
+            semgrep_rules_sha="a" * 64,
+        )
+        _add_sequenced_scan(
+            db,
+            user_id=user.id,
+            project_id=scope.project_id,
+            scope=scope,
+            semgrep_findings=[],
+            compatibility_version="1.188.0",
+            semgrep_rules_sha="b" * 64,
+        )
+
+    with SessionLocal.begin() as db:
+        evaluations = advance_scope_lifecycle(db, scope_id)
+        assert [evaluation.sequence_number for evaluation in evaluations] == [1, 2]
+
+    with SessionLocal() as db:
+        case_eval = db.scalar(
+            select(LifecycleCaseEvaluation).where(
+                LifecycleCaseEvaluation.scope_id == scope_id,
+                LifecycleCaseEvaluation.sequence_number == 2,
+            )
+        )
+        assert case_eval is not None
+        assert case_eval.classification == "new"
+        assert case_eval.coverage_decision == "ineligible"
+        assert "stage_configuration_incompatible" in case_eval.reason_codes

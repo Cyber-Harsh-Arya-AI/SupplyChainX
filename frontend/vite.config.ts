@@ -17,7 +17,6 @@ export default defineConfig(({ mode }) => {
       rollupOptions: {
         output: {
           manualChunks: {
-            three: ['three'],
             table: ['@tanstack/react-table'],
           },
         },

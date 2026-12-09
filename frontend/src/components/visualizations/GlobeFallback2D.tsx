@@ -3,10 +3,10 @@ import type { SeverityBucket } from '../../lib/api'
 import type { GlobeArc, GlobeNode } from '../../lib/types'
 
 const COLOR_BY_RISK: Record<SeverityBucket, string> = {
-  critical: '#F43F5E',
-  high: '#F59E0B',
-  medium: '#EAB308',
-  low: '#3B82F6',
+  critical: '#EF5350',
+  high: '#F18C40',
+  medium: '#F2B14B',
+  low: '#528BFF',
   unknown: '#94A3B8',
 }
 
@@ -53,13 +53,13 @@ export function GlobeFallback2D({
   return (
     <svg
       viewBox={`0 0 ${width} ${height}`}
-      className="h-full w-full select-none rounded-lg bg-[#080B12]"
+      className="h-full w-full select-none rounded-lg bg-[#101014]"
       role="img"
       aria-label="2D supply chain network map"
     >
       <defs>
         <radialGradient id="scx-2d-glow" cx="50%" cy="50%" r="55%">
-          <stop offset="0%" stopColor="rgba(34,211,238,0.14)" />
+          <stop offset="0%" stopColor="rgba(113,34,235,0.12)" />
           <stop offset="100%" stopColor="rgba(8,11,18,0)" />
         </radialGradient>
       </defs>
@@ -74,7 +74,7 @@ export function GlobeFallback2D({
             <line key={`h-${i}`} x1={20} y1={(height / 4) * i} x2={width - 20} y2={(height / 4) * i} />
           ))}
           {viewMode === 'globe' && (
-            <ellipse cx={width / 2} cy={height / 2} rx={270} ry={136} fill="none" stroke="rgba(34,211,238,0.18)" strokeDasharray="4 4" />
+            <ellipse cx={width / 2} cy={height / 2} rx={270} ry={136} fill="none" stroke="rgba(186,154,255,0.18)" strokeDasharray="4 4" />
           )}
         </g>
       )}
@@ -117,7 +117,7 @@ export function GlobeFallback2D({
             {(node.riskLevel === 'critical' || selected) && (
               <circle r={radius + 6} fill={color} fillOpacity="0.18" stroke={color} strokeOpacity="0.6" strokeWidth="1" />
             )}
-            <circle r={radius} fill={color} stroke="#080B12" strokeWidth="1.8" />
+            <circle r={radius} fill={color} stroke="#101014" strokeWidth="1.8" />
             <text
               y={radius + 13}
               textAnchor="middle"

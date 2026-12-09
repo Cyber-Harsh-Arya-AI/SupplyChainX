@@ -83,7 +83,7 @@ export function ProjectsPage({
     <div className="scx-animate-in space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-cyan-400">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-violet-400">
             Asset Inventory
           </p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-50">
@@ -95,13 +95,13 @@ export function ProjectsPage({
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="inline-flex rounded-lg border border-slate-400/15 bg-[#101620] p-0.5">
+          <div className="inline-flex rounded-lg border border-slate-400/15 bg-[#23232A] p-0.5">
             <button
               type="button"
               onClick={() => setViewMode('cards')}
               aria-label="Card view"
               className={`rounded-md p-1.5 transition ${
-                viewMode === 'cards' ? 'bg-cyan-500/20 text-cyan-200' : 'text-slate-400 hover:text-slate-200'
+                viewMode === 'cards' ? 'bg-violet-500/20 text-violet-200' : 'text-slate-400 hover:text-slate-200'
               }`}
             >
               <LayoutGrid className="size-3.5" />
@@ -111,7 +111,7 @@ export function ProjectsPage({
               onClick={() => setViewMode('table')}
               aria-label="Table view"
               className={`rounded-md p-1.5 transition ${
-                viewMode === 'table' ? 'bg-cyan-500/20 text-cyan-200' : 'text-slate-400 hover:text-slate-200'
+                viewMode === 'table' ? 'bg-violet-500/20 text-violet-200' : 'text-slate-400 hover:text-slate-200'
               }`}
             >
               <List className="size-3.5" />
@@ -125,7 +125,7 @@ export function ProjectsPage({
               setUrlInput('')
               setCreateOpen(true)
             }}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-cyan-400 to-indigo-400 px-3.5 py-2 text-xs font-semibold text-slate-950 transition hover:brightness-110"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-violet-400 to-blue-400 px-3.5 py-2 text-xs font-semibold text-slate-950 transition hover:brightness-110"
           >
             <Plus className="size-3.5" /> New Project
           </button>
@@ -142,7 +142,7 @@ export function ProjectsPage({
             <button
               type="button"
               onClick={() => setCreateOpen(true)}
-              className="rounded-lg bg-cyan-500 px-4 py-2 text-xs font-semibold text-slate-950"
+              className="rounded-lg bg-violet-500 px-4 py-2 text-xs font-semibold text-slate-950"
             >
               Create first project
             </button>
@@ -156,7 +156,7 @@ export function ProjectsPage({
               <SurfaceCard
                 key={item.project.id}
                 interactive
-                className={`p-5 ${isSelected ? 'border-cyan-400/50 ring-1 ring-cyan-400/30' : ''}`}
+                className={`p-5 ${isSelected ? 'border-violet-400/50 ring-1 ring-violet-400/30' : ''}`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <button
@@ -164,7 +164,7 @@ export function ProjectsPage({
                     onClick={() => onSelectProject(item.project.id)}
                     className="min-w-0 text-left"
                   >
-                    <h2 className="truncate text-sm font-semibold text-slate-100 hover:text-cyan-300">
+                    <h2 className="truncate text-sm font-semibold text-slate-100 hover:text-violet-300">
                       {item.project.name}
                     </h2>
                     <p className="mt-0.5 truncate font-mono text-[11px] text-slate-400">
@@ -174,7 +174,7 @@ export function ProjectsPage({
                   <StatusBadge status={item.healthLabel} />
                 </div>
 
-                <div className="mt-4 grid grid-cols-3 gap-2 rounded-lg border border-slate-400/10 bg-[#0B1019] p-3 text-center">
+                <div className="mt-4 grid grid-cols-3 gap-2 rounded-lg border border-slate-400/10 bg-[#19191F] p-3 text-center">
                   <div>
                     <p className="text-[10px] text-slate-500">Components</p>
                     <p className="mt-0.5 font-mono text-sm font-semibold text-slate-100">
@@ -189,7 +189,7 @@ export function ProjectsPage({
                   </div>
                   <div>
                     <p className="text-[10px] text-slate-500">Risk</p>
-                    <p className="mt-0.5 font-mono text-sm font-semibold text-cyan-300">
+                    <p className="mt-0.5 font-mono text-sm font-semibold text-violet-300">
                       {item.healthLabel === 'Unavailable' || item.healthLabel === 'Partial' ? '—' : item.riskScore}
                     </p>
                   </div>
@@ -204,8 +204,8 @@ export function ProjectsPage({
                   <div className="flex items-center gap-1.5">
                     {!isDemoActive && (
                       <>
-                        <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-400/20 bg-[#151D29] px-2.5 py-1.5 text-[11px] font-medium text-slate-200 hover:border-cyan-400/40">
-                          <UploadCloud className="size-3 text-cyan-300" />
+                        <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-400/20 bg-[#292931] px-2.5 py-1.5 text-[11px] font-medium text-slate-200 hover:border-violet-400/40">
+                          <UploadCloud className="size-3 text-violet-300" />
                           <span>ZIP</span>
                           <input
                             aria-label={`Upload ZIP for ${item.project.name}`}
@@ -244,7 +244,7 @@ export function ProjectsPage({
                     <button
                       type="button"
                       onClick={() => onSelectProject(item.project.id)}
-                      className="rounded-lg bg-cyan-500/15 px-2.5 py-1.5 text-[11px] font-semibold text-cyan-200 hover:bg-cyan-500/25"
+                      className="rounded-lg bg-violet-500/15 px-2.5 py-1.5 text-[11px] font-semibold text-violet-200 hover:bg-violet-500/25"
                     >
                       Inspect
                     </button>
@@ -258,7 +258,7 @@ export function ProjectsPage({
         <SurfaceCard className="overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-slate-400/12 bg-[#151D29] text-[11px] uppercase tracking-wider text-slate-400">
+              <thead className="border-b border-slate-400/12 bg-[#292931] text-[11px] uppercase tracking-wider text-slate-400">
                 <tr>
                   <th className="px-4 py-3">Project</th>
                   <th className="px-4 py-3">Last Scan</th>
@@ -271,7 +271,7 @@ export function ProjectsPage({
               </thead>
               <tbody className="divide-y divide-slate-400/10">
                 {summaries.map((item) => (
-                  <tr key={item.project.id} className="hover:bg-[#151D29]/60">
+                  <tr key={item.project.id} className="hover:bg-[#292931]/60">
                     <td className="px-4 py-3">
                       <p className="font-semibold text-slate-100">{item.project.name}</p>
                       <p className="font-mono text-[11px] text-slate-400">
@@ -283,7 +283,7 @@ export function ProjectsPage({
                     </td>
                     <td className="px-4 py-3 font-mono text-slate-200">{item.componentTotal ?? '—'}</td>
                     <td className="px-4 py-3 font-mono text-rose-300">{item.findingsTotal ?? '—'}</td>
-                    <td className="px-4 py-3 font-mono text-cyan-300">{item.healthLabel === 'Unavailable' || item.healthLabel === 'Partial' ? '—' : item.riskScore + '/100'}</td>
+                    <td className="px-4 py-3 font-mono text-violet-300">{item.healthLabel === 'Unavailable' || item.healthLabel === 'Partial' ? '—' : item.riskScore + '/100'}</td>
                     <td className="px-4 py-3">
                       <StatusBadge status={item.healthLabel} />
                     </td>
@@ -291,7 +291,7 @@ export function ProjectsPage({
                       <button
                         type="button"
                         onClick={() => onSelectProject(item.project.id)}
-                        className="rounded-lg border border-cyan-400/30 bg-cyan-500/10 px-2.5 py-1 font-medium text-cyan-200 hover:bg-cyan-500/20"
+                        className="rounded-lg border border-violet-400/30 bg-violet-500/10 px-2.5 py-1 font-medium text-violet-200 hover:bg-violet-500/20"
                       >
                         Open
                       </button>
@@ -318,14 +318,14 @@ export function ProjectsPage({
                   href={selected.project.repository_url}
                   target="_blank"
                   rel="noreferrer"
-                  className="mt-1 inline-flex items-center gap-1 font-mono text-xs text-cyan-300 hover:underline"
+                  className="mt-1 inline-flex items-center gap-1 font-mono text-xs text-violet-300 hover:underline"
                 >
                   {selected.project.repository_url} <ExternalLink className="size-3" />
                 </a>
               )}
             </div>
 
-            <div className="flex flex-wrap gap-1.5 rounded-lg border border-slate-400/15 bg-[#080B12] p-1 text-xs">
+            <div className="flex flex-wrap gap-1.5 rounded-lg border border-slate-400/15 bg-[#101014] p-1 text-xs">
               {(
                 [
                   ['overview', 'Overview'],
@@ -342,7 +342,7 @@ export function ProjectsPage({
                   onClick={() => setActiveTab(tabKey)}
                   className={`rounded-md px-3 py-1.5 font-medium transition ${
                     activeTab === tabKey
-                      ? 'bg-cyan-500/20 text-cyan-200'
+                      ? 'bg-violet-500/20 text-violet-200'
                       : 'text-slate-400 hover:text-slate-200'
                   }`}
                 >
@@ -355,19 +355,19 @@ export function ProjectsPage({
           <div className="p-6">
             {activeTab === 'overview' && (
               <div className="grid gap-4 md:grid-cols-4">
-                <div className="rounded-xl border border-slate-400/12 bg-[#101620] p-4">
+                <div className="rounded-xl border border-slate-400/12 bg-[#23232A] p-4">
                   <p className="text-[11px] text-slate-400">Security Posture</p>
                   <p className="mt-1 font-mono text-2xl font-bold text-emerald-300">{selected.postureScore === null ? '—' : selected.postureScore + '/100'}</p>
                 </div>
-                <div className="rounded-xl border border-slate-400/12 bg-[#101620] p-4">
+                <div className="rounded-xl border border-slate-400/12 bg-[#23232A] p-4">
                   <p className="text-[11px] text-slate-400">SBOM Components</p>
                   <p className="mt-1 font-mono text-2xl font-bold text-slate-100">{selected.componentTotal ?? '—'}</p>
                 </div>
-                <div className="rounded-xl border border-slate-400/12 bg-[#101620] p-4">
+                <div className="rounded-xl border border-slate-400/12 bg-[#23232A] p-4">
                   <p className="text-[11px] text-slate-400">Open CVEs</p>
                   <p className="mt-1 font-mono text-2xl font-bold text-rose-300">{selected.findingsTotal ?? '—'}</p>
                 </div>
-                <div className="rounded-xl border border-slate-400/12 bg-[#101620] p-4">
+                <div className="rounded-xl border border-slate-400/12 bg-[#23232A] p-4">
                   <p className="text-[11px] text-slate-400">Exposed Secrets</p>
                   <p className="mt-1 font-mono text-2xl font-bold text-amber-300">{selected.securityFindingsTotal ?? '—'}</p>
                 </div>
@@ -385,14 +385,14 @@ export function ProjectsPage({
                   <button
                     type="button"
                     onClick={() => onNavigate('sbom')}
-                    className="inline-flex items-center gap-1.5 text-xs font-medium text-cyan-300 hover:underline"
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-violet-300 hover:underline"
                   >
                     <Box className="size-3.5" /> Open in SBOM Explorer
                   </button>
                 </div>
-                <div className="max-h-72 overflow-auto rounded-lg border border-slate-400/12 bg-[#0B1019]">
+                <div className="max-h-72 overflow-auto rounded-lg border border-slate-400/12 bg-[#19191F]">
                   <table className="w-full text-left text-xs">
-                    <thead className="border-b border-slate-400/12 bg-[#101620] text-[10px] uppercase text-slate-400">
+                    <thead className="border-b border-slate-400/12 bg-[#23232A] text-[10px] uppercase text-slate-400">
                       <tr>
                         <th className="px-3 py-2">Component</th>
                         <th className="px-3 py-2">Version</th>
@@ -424,7 +424,7 @@ export function ProjectsPage({
                   <button
                     type="button"
                     onClick={() => onNavigate('findings')}
-                    className="inline-flex items-center gap-1.5 text-xs font-medium text-cyan-300 hover:underline"
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-violet-300 hover:underline"
                   >
                     <ShieldAlert className="size-3.5" /> Manage in Findings
                   </button>
@@ -434,7 +434,7 @@ export function ProjectsPage({
                 ) : selected.findings.length === 0 ? (
                   <p className="text-xs text-slate-400">No vulnerability findings were detected for the loaded scan.</p>
                 ) : (
-                  <ul className="divide-y divide-slate-400/10 rounded-lg border border-slate-400/12 bg-[#0B1019]">
+                  <ul className="divide-y divide-slate-400/10 rounded-lg border border-slate-400/12 bg-[#19191F]">
                     {selected.findings.slice(0, 8).map((f) => (
                       <li key={f.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-xs">
                         <div>
@@ -452,7 +452,7 @@ export function ProjectsPage({
             )}
 
             {activeTab === 'dependencies' && (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-400/12 bg-[#101620] p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-400/12 bg-[#23232A] p-4">
                 <div>
                   <p className="text-xs font-semibold text-slate-100">
                     {selected.components.filter((c) => c.dependencyType === 'direct').length} direct ·{' '}
@@ -465,7 +465,7 @@ export function ProjectsPage({
                 <button
                   type="button"
                   onClick={() => onNavigate('graph')}
-                  className="rounded-lg bg-cyan-500/20 px-3 py-2 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/30"
+                  className="rounded-lg bg-violet-500/20 px-3 py-2 text-xs font-semibold text-violet-200 hover:bg-violet-500/30"
                 >
                   Open Dependency Graph
                 </button>
@@ -482,7 +482,7 @@ export function ProjectsPage({
                   selected.jobs.map((job) => {
                     const jobScans = selected.scans.filter((s) => s.ingestion_job_id === job.id || s.upload_id === job.upload_id)
                     return (
-                      <div key={job.id} className="rounded-xl border border-slate-400/12 bg-[#101620] p-4">
+                      <div key={job.id} className="rounded-xl border border-slate-400/12 bg-[#23232A] p-4">
                         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                           <span className="font-mono text-slate-300">Job {job.id.slice(0, 8)}</span>
                           <StatusBadge status={job.status} />
@@ -496,7 +496,7 @@ export function ProjectsPage({
                                 setScanBusyUpload('')
                                 if (created) onOpenScanInFindings(created.id)
                               }}
-                              className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-500 px-3 py-1.5 font-semibold text-slate-950"
+                              className="inline-flex items-center gap-1.5 rounded-lg bg-violet-500 px-3 py-1.5 font-semibold text-slate-950"
                             >
                               <Play className="size-3 fill-current" />
                               {scanBusyUpload === job.upload_id ? 'Queueing…' : 'Generate SBOM & Scan'}
@@ -514,7 +514,7 @@ export function ProjectsPage({
                                 <button
                                   type="button"
                                   onClick={() => onOpenScanInFindings(scan.id)}
-                                  className="font-medium text-cyan-300 hover:underline"
+                                  className="font-medium text-violet-300 hover:underline"
                                 >
                                   Open scan
                                 </button>
@@ -530,7 +530,7 @@ export function ProjectsPage({
             )}
 
             {activeTab === 'reports' && (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-400/12 bg-[#101620] p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-400/12 bg-[#23232A] p-4">
                 <div>
                   <p className="text-xs font-semibold text-slate-100">Executive &amp; Compliance Reports</p>
                   <p className="mt-1 text-xs text-slate-400">
@@ -540,7 +540,7 @@ export function ProjectsPage({
                 <button
                   type="button"
                   onClick={() => onNavigate('reports')}
-                  className="rounded-lg bg-cyan-500/20 px-3 py-2 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/30"
+                  className="rounded-lg bg-violet-500/20 px-3 py-2 text-xs font-semibold text-violet-200 hover:bg-violet-500/30"
                 >
                   Open Reports Workspace
                 </button>
@@ -570,7 +570,7 @@ export function ProjectsPage({
               value={nameInput}
               onChange={(e) => setNameInput(e.target.value)}
               placeholder="payment-gateway-api"
-              className="h-10 w-full rounded-lg border border-slate-400/20 bg-[#080B12] px-3 text-sm text-slate-100 outline-none focus:border-cyan-400/60"
+              className="h-10 w-full rounded-lg border border-slate-400/20 bg-[#101014] px-3 text-sm text-slate-100 outline-none focus:border-violet-400/60"
             />
           </div>
           <div>
@@ -583,7 +583,7 @@ export function ProjectsPage({
               value={urlInput}
               onChange={(e) => setUrlInput(e.target.value)}
               placeholder="https://github.com/org/repo"
-              className="h-10 w-full rounded-lg border border-slate-400/20 bg-[#080B12] px-3 text-sm text-slate-100 outline-none focus:border-cyan-400/60"
+              className="h-10 w-full rounded-lg border border-slate-400/20 bg-[#101014] px-3 text-sm text-slate-100 outline-none focus:border-violet-400/60"
             />
             <p className="mt-1 text-[11px] text-slate-500">Must be HTTPS without embedded credentials or query strings.</p>
           </div>
@@ -597,7 +597,7 @@ export function ProjectsPage({
             </button>
             <button
               disabled={busy}
-              className="rounded-lg bg-gradient-to-r from-cyan-400 to-indigo-400 px-4 py-2 text-xs font-semibold text-slate-950"
+              className="rounded-lg bg-gradient-to-r from-violet-400 to-blue-400 px-4 py-2 text-xs font-semibold text-slate-950"
             >
               {busy ? 'Creating…' : 'Create Project'}
             </button>
@@ -624,7 +624,7 @@ export function ProjectsPage({
               maxLength={120}
               value={nameInput}
               onChange={(e) => setNameInput(e.target.value)}
-              className="h-10 w-full rounded-lg border border-slate-400/20 bg-[#080B12] px-3 text-sm text-slate-100 outline-none focus:border-cyan-400/60"
+              className="h-10 w-full rounded-lg border border-slate-400/20 bg-[#101014] px-3 text-sm text-slate-100 outline-none focus:border-violet-400/60"
             />
           </div>
           <div>
@@ -636,7 +636,7 @@ export function ProjectsPage({
               type="url"
               value={urlInput}
               onChange={(e) => setUrlInput(e.target.value)}
-              className="h-10 w-full rounded-lg border border-slate-400/20 bg-[#080B12] px-3 text-sm text-slate-100 outline-none focus:border-cyan-400/60"
+              className="h-10 w-full rounded-lg border border-slate-400/20 bg-[#101014] px-3 text-sm text-slate-100 outline-none focus:border-violet-400/60"
             />
           </div>
           <div className="flex justify-end gap-2 pt-2">
@@ -649,7 +649,7 @@ export function ProjectsPage({
             </button>
             <button
               disabled={busy}
-              className="rounded-lg bg-cyan-500 px-4 py-2 text-xs font-semibold text-slate-950"
+              className="rounded-lg bg-violet-500 px-4 py-2 text-xs font-semibold text-slate-950"
             >
               {busy ? 'Saving…' : 'Save Changes'}
             </button>

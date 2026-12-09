@@ -387,9 +387,9 @@ export default function SupplyChainGlobe({
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-400/12 px-5 py-3.5">
         <div>
           <div className="flex items-center gap-2">
-            <Globe2 className="size-4 text-cyan-300" />
+            <Globe2 className="size-4 text-violet-300" />
             <h2 className="text-sm font-semibold text-slate-100">Supply Chain Topology Globe</h2>
-            <span className="rounded-full border border-indigo-400/30 bg-indigo-500/10 px-2 py-0.5 text-[10px] font-medium text-indigo-200">
+            <span className="rounded-full border border-blue-400/30 bg-blue-500/10 px-2 py-0.5 text-[10px] font-medium text-blue-200">
               Synthetic geo-coordinates
             </span>
           </div>
@@ -399,12 +399,12 @@ export default function SupplyChainGlobe({
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          <div className="inline-flex rounded-lg border border-slate-400/15 bg-[#080B12] p-0.5 text-[11px]">
+          <div className="inline-flex rounded-lg border border-slate-400/15 bg-[#101014] p-0.5 text-[11px]">
             <button
               type="button"
               onClick={() => setViewMode('globe')}
               className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-medium transition ${
-                viewMode === 'globe' ? 'bg-cyan-500/20 text-cyan-200' : 'text-slate-400 hover:text-slate-200'
+                viewMode === 'globe' ? 'bg-violet-500/20 text-violet-200' : 'text-slate-400 hover:text-slate-200'
               }`}
             >
               <Globe2 className="size-3" /> Global
@@ -413,7 +413,7 @@ export default function SupplyChainGlobe({
               type="button"
               onClick={() => setViewMode('network')}
               className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-medium transition ${
-                viewMode === 'network' ? 'bg-cyan-500/20 text-cyan-200' : 'text-slate-400 hover:text-slate-200'
+                viewMode === 'network' ? 'bg-violet-500/20 text-violet-200' : 'text-slate-400 hover:text-slate-200'
               }`}
             >
               <Network className="size-3" /> Network
@@ -425,8 +425,8 @@ export default function SupplyChainGlobe({
             onClick={() => setShowArcs((v) => !v)}
             className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition ${
               showArcs
-                ? 'border-cyan-400/35 bg-cyan-500/12 text-cyan-200'
-                : 'border-slate-400/15 bg-[#101620] text-slate-400'
+                ? 'border-violet-400/35 bg-violet-500/12 text-violet-200'
+                : 'border-slate-400/15 bg-[#23232A] text-slate-400'
             }`}
           >
             <Layers className="size-3" /> Arcs
@@ -437,8 +437,8 @@ export default function SupplyChainGlobe({
             onClick={() => setShowGrid((v) => !v)}
             className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition ${
               showGrid
-                ? 'border-cyan-400/35 bg-cyan-500/12 text-cyan-200'
-                : 'border-slate-400/15 bg-[#101620] text-slate-400'
+                ? 'border-violet-400/35 bg-violet-500/12 text-violet-200'
+                : 'border-slate-400/15 bg-[#23232A] text-slate-400'
             }`}
           >
             Grid
@@ -449,8 +449,8 @@ export default function SupplyChainGlobe({
             onClick={() => setShowParticles((v) => !v)}
             className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition ${
               showParticles
-                ? 'border-cyan-400/35 bg-cyan-500/12 text-cyan-200'
-                : 'border-slate-400/15 bg-[#101620] text-slate-400'
+                ? 'border-violet-400/35 bg-violet-500/12 text-violet-200'
+                : 'border-slate-400/15 bg-[#23232A] text-slate-400'
             }`}
           >
             Particles
@@ -459,7 +459,7 @@ export default function SupplyChainGlobe({
           <button
             type="button"
             onClick={() => setForce2D((v) => !v)}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-400/15 bg-[#101620] px-2.5 py-1.5 text-[11px] font-medium text-slate-300 hover:border-cyan-400/40"
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-400/15 bg-[#23232A] px-2.5 py-1.5 text-[11px] font-medium text-slate-300 hover:border-violet-400/40"
           >
             <Eye className="size-3" /> {use2D ? '3D View' : '2D Fallback'}
           </button>
@@ -470,7 +470,7 @@ export default function SupplyChainGlobe({
               onClick={() => resetCameraRef.current?.()}
               aria-label="Reset camera"
               title="Reset camera"
-              className="rounded-lg border border-slate-400/15 bg-[#101620] p-1.5 text-slate-300 hover:border-cyan-400/40"
+              className="rounded-lg border border-slate-400/15 bg-[#23232A] p-1.5 text-slate-300 hover:border-violet-400/40"
             >
               <RotateCcw className="size-3.5" />
             </button>
@@ -498,31 +498,31 @@ export default function SupplyChainGlobe({
           )}
 
           {hoveredNode && (
-            <div className="pointer-events-none absolute left-4 top-4 rounded-xl border border-cyan-400/30 bg-[#080B12]/90 px-3.5 py-2.5 shadow-xl backdrop-blur-md">
+            <div className="pointer-events-none absolute left-4 top-4 rounded-xl border border-violet-400/30 bg-[#101014]/90 px-3.5 py-2.5 shadow-xl backdrop-blur-md">
               <div className="flex items-center gap-2">
                 <p className="text-xs font-semibold text-slate-100">{hoveredNode.label}</p>
                 <SeverityBadge severity={hoveredNode.riskLevel} compact />
               </div>
               <p className="mt-0.5 text-[11px] text-slate-400">{hoveredNode.region} · {hoveredNode.kind}</p>
-              <p className="mt-1 font-mono text-[10px] text-cyan-300">
+              <p className="mt-1 font-mono text-[10px] text-violet-300">
                 {hoveredNode.componentCount} pkgs · {hoveredNode.vulnerabilityCount} vulns
               </p>
             </div>
           )}
 
-          <div className="pointer-events-none absolute bottom-3 left-3 flex flex-wrap items-center gap-3 rounded-lg border border-slate-400/15 bg-[#080B12]/85 px-3 py-1.5 text-[10px] text-slate-300 backdrop-blur-xs">
+          <div className="pointer-events-none absolute bottom-3 left-3 flex flex-wrap items-center gap-3 rounded-lg border border-slate-400/15 bg-[#101014]/85 px-3 py-1.5 text-[10px] text-slate-300 backdrop-blur-xs">
             <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-rose-500" /> Critical</span>
             <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-amber-500" /> High</span>
             <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-yellow-500" /> Medium</span>
-            <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-cyan-400" /> Low / Healthy</span>
+            <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-violet-400" /> Low / Healthy</span>
           </div>
         </div>
 
-        <aside className="flex flex-col justify-between border-t border-slate-400/12 bg-[#101620] p-4 lg:border-l lg:border-t-0">
+        <aside className="flex flex-col justify-between border-t border-slate-400/12 bg-[#23232A] p-4 lg:border-l lg:border-t-0">
           {selectedNode ? (
             <div>
               <div className="flex items-start justify-between gap-2">
-                <span className="rounded bg-slate-800 px-2 py-0.5 font-mono text-[10px] uppercase text-cyan-300">
+                <span className="rounded bg-slate-800 px-2 py-0.5 font-mono text-[10px] uppercase text-violet-300">
                   {selectedNode.kind}
                 </span>
                 <SeverityBadge severity={selectedNode.riskLevel} compact />
@@ -531,19 +531,19 @@ export default function SupplyChainGlobe({
               <p className="mt-1 break-all text-xs text-slate-400">{selectedNode.sublabel}</p>
 
               <dl className="mt-4 grid grid-cols-2 gap-2.5 text-xs">
-                <div className="rounded-lg border border-slate-400/12 bg-[#151D29] p-2.5">
+                <div className="rounded-lg border border-slate-400/12 bg-[#292931] p-2.5">
                   <dt className="text-[10px] text-slate-400">Risk Index</dt>
                   <dd className="mt-0.5 font-mono text-base font-semibold text-slate-100">{selectedNode.riskScore}/100</dd>
                 </div>
-                <div className="rounded-lg border border-slate-400/12 bg-[#151D29] p-2.5">
+                <div className="rounded-lg border border-slate-400/12 bg-[#292931] p-2.5">
                   <dt className="text-[10px] text-slate-400">Vulnerabilities</dt>
                   <dd className="mt-0.5 font-mono text-base font-semibold text-rose-300">{selectedNode.vulnerabilityCount}</dd>
                 </div>
-                <div className="rounded-lg border border-slate-400/12 bg-[#151D29] p-2.5">
+                <div className="rounded-lg border border-slate-400/12 bg-[#292931] p-2.5">
                   <dt className="text-[10px] text-slate-400">Components</dt>
                   <dd className="mt-0.5 font-mono text-sm font-semibold text-slate-200">{selectedNode.componentCount}</dd>
                 </div>
-                <div className="rounded-lg border border-slate-400/12 bg-[#151D29] p-2.5">
+                <div className="rounded-lg border border-slate-400/12 bg-[#292931] p-2.5">
                   <dt className="text-[10px] text-slate-400">Region</dt>
                   <dd className="mt-0.5 truncate text-[11px] font-medium text-slate-200">{selectedNode.region}</dd>
                 </div>
@@ -553,7 +553,7 @@ export default function SupplyChainGlobe({
                 <button
                   type="button"
                   onClick={() => onInspectProject(Number(selectedNode.id.replace('proj-', '')))}
-                  className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-lg border border-cyan-400/35 bg-cyan-500/15 px-3 py-2 text-xs font-semibold text-cyan-200 transition hover:bg-cyan-500/25"
+                  className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-lg border border-violet-400/35 bg-violet-500/15 px-3 py-2 text-xs font-semibold text-violet-200 transition hover:bg-violet-500/25"
                 >
                   <ShieldAlert className="size-3.5" /> Inspect Project Posture
                 </button>
